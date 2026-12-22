@@ -8,7 +8,7 @@ The same steps are in `START HERE.txt`, which is included in the download.
 
 Double-click `RUN ME_THIS_ONE_IGNORE_THE_OTHER_FILES_AND_CLICK_HERE_DAD.html`. That opens the game. Click Play. The picture comes out of the fog inside the mirror.
 
-Manage images turns each picture on or off, removes one, and sets its answer. While that list is open, the button says Close images. Example pictures turns off every picture that came with the game. Add group makes a collection, and each collection can be included or excluded. Add Images, at the bottom right, brings in a picture from this computer. The answer is typed there too. Check “create fourier sequence?” or “create circle sequence?” when you want that animation saved. Reveal shows the picture with the fog gone, and shows the answer.
+Manage images turns each picture on or off, removes one, and sets its answer. While that list is open, the button says Close images. Example pictures turns off every picture that came with the game. Add group makes a collection, and each collection can be included or excluded. Add Images, at the bottom right, brings in a picture from this computer. The answer is typed there too. Check “create fourier sequence?” or “create circle sequence?” when you want that animation saved. Reveal shows the picture with the fog gone, and shows the answer. The button says Revealed until you click it again, which puts the fog back.
 
 The fifty photographs are in `importance/pictures/`. Their licenses and photographers are in `importance/CREDITS.md`. The code is MIT. The photographs keep their own licenses. `mirror.png` is the frame.
 
@@ -46,7 +46,7 @@ The pictures and the compiled engine are inside the setup program and the zip. A
 3. Click Next for another picture. Click Previous to go back.
 4. Click Stop to pause. Click Play to go on from the same place. While it is running, that button says Playing. When the picture is whole, it says Replay, and the next click starts again from the beginning. The space bar does the same thing as Play and Stop.
 5. Click Step forward or Step back to move one clear step. Step back is dim at the first step, and Step forward is dim when the picture is whole. The buttons are a column on the brick to the right of the mirror.
-6. Click Reveal. The fog goes away. When the picture has a name, it is scorched into the tapestry, bent along the sag and the wrinkles.
+6. Click Reveal. The fog goes away and the button says Revealed. When the picture has a name, it is scorched into the tapestry, bent along the sag and the wrinkles. Click Revealed to put the fog back. The answer hides again.
 7. Click Shuffle to change the order of the pictures.
 8. Click Manage images. Each picture has On, Off, Remove, and a box for the answer. Click Close images to put the list away. Example pictures turns off every picture that came with the game. Add group makes a collection. A collection button says Include or Exclude. Check a collection on a picture to put that picture in it.
 9. To add a photo of your own, click Add Images. Click Choose pictures and pick a photo. Type an answer if you want one. Leave both sequence boxes empty. Click Add to the game. Then click Open the game.
@@ -57,7 +57,7 @@ The pictures and the compiled engine are inside the setup program and the zip. A
 
 Click the Start button, type Uninstall Fourier, and click Uninstall Fourier Pictionary. That removes the Start menu shortcuts and the installed copy.
 
-The game plays in the mirror. Play walks the picture out of the fog, about forty seconds, then holds. Step back and Step forward land on the next fully clear step. Step back stays dim on the first step, and Step forward stays dim when the picture is whole. Reveal shows the picture with the fog gone, and shows the answer when one is set. The game never shows a file name.
+The game plays in the mirror. Play walks the picture out of the fog, about forty seconds, then holds. Step back and Step forward land on the next fully clear step. Step back stays dim on the first step, and Step forward stays dim when the picture is whole. Reveal shows the picture with the fog gone, and shows the answer when one is set. Click it again to put the fog back. The game never shows a file name.
 
 Pictures can be turned on or off from Manage images. Previous and Next move through the ones that are on, and wrap around. Play starts the round. While it is running, that button says Playing. When the picture is whole, it says Replay, and the next click starts again from the beginning. Stop pauses. Shuffle reorders the pictures that are on. The space bar starts the round and pauses it, the same as Play and Stop. It does not press whichever button was clicked last. Space is left alone while typing.
 

@@ -37,7 +37,7 @@
   #side button, #side #add-images { white-space: nowrap; text-align: center; padding: 7px 12px; }
   #autoscale[aria-pressed="false"],
   #graphics[aria-pressed="false"] { background: #6b5c50; }
-  #play.is-running, #pictures.is-open { box-shadow: inset 0 0 0 2px #fff8ee; }
+  #play.is-running, #pictures.is-open, #reveal.is-revealed { box-shadow: inset 0 0 0 2px #fff8ee; }
   #pictures { display: grid; }
   #pictures span { grid-area: 1 / 1; }
   #pictures .when-open, #pictures.is-open .when-closed { visibility: hidden; }
@@ -734,7 +734,17 @@ function markTransport() {
   if (playButton.textContent !== label) playButton.textContent = label;
   playButton.classList.toggle("is-running", running);
   playButton.setAttribute("aria-pressed", String(running));
+  markReveal();
   markSteps();
+}
+
+function markReveal() {
+  const button = document.getElementById("reveal");
+  const showing = revealed && !!current();
+  const label = showing ? "Revealed" : "Reveal";
+  if (button.textContent !== label) button.textContent = label;
+  button.classList.toggle("is-revealed", showing);
+  button.setAttribute("aria-pressed", String(showing));
 }
 
 function describe() {
@@ -1053,6 +1063,16 @@ function reveal() {
   const entry = current();
   if (!entry) return;
   if (mode === "mirror" && !glassReady()) return;
+  if (mode === "mirror" && revealed) {
+    halt();
+    running = false;
+    revealed = false;
+    paused = true;
+    answerEl.classList.remove("strike");
+    glassPaint();
+    describe();
+    return;
+  }
   halt();
   running = false;
   paused = false;
