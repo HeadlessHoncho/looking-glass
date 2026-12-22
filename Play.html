@@ -375,10 +375,11 @@ function rebuildDeck(preferPool) {
 
 function setPlayEnabled(enabled) {
   playButtons.forEach((button) => {
-    if (button.id === "step-back" || button.id === "step-forward") return;
+    if (button.id === "step-back" || button.id === "step-forward" || button.id === "stop") return;
     button.disabled = !enabled;
   });
   markSteps();
+  markStop();
 }
 
 function markSteps() {
@@ -387,6 +388,12 @@ function markSteps() {
   const allowed = deck.length > 0 && current() && mode === "mirror" && glassReady();
   back.disabled = !allowed || !glassCanStep(-1);
   forward.disabled = !allowed || !glassCanStep(1);
+}
+
+function markStop() {
+  const stop = document.getElementById("stop");
+  const allowed = deck.length > 0 && !!current() && (mode !== "mirror" || glassReady());
+  stop.disabled = !allowed || !running;
 }
 
 function setMode() {
@@ -745,6 +752,7 @@ function markTransport() {
   playButton.setAttribute("aria-pressed", String(running));
   markReveal();
   markSteps();
+  markStop();
 }
 
 function markReveal() {
