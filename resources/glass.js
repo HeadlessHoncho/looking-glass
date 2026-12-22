@@ -57,6 +57,12 @@ function glassAtEnd() {
   return glassPercent >= 100 && glassFade >= GLASS_FADE_LAST;
 }
 
+function glassCanStep(dir) {
+  if (!glassPixels) return false;
+  if (dir > 0) return glassFade < GLASS_FADE_LAST || glassPercent < 100;
+  return glassPercent > 1;
+}
+
 function glassBlur(src, width, height, radius) {
   const span = radius * 2 + 1;
   const horizontal = new Float32Array(src.length);
