@@ -52,6 +52,7 @@
   #gallery .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
   #gallery .groups { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
   #gallery .groups button[aria-pressed="false"] { background: #6b5c50; }
+  #gallery button.is-armed { box-shadow: inset 0 0 0 2px #fff8ee; }
   #gallery .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
   #gallery article { display: grid; gap: 6px; background: #16110d; border: 1px solid #6b5c50; padding: 8px; }
   #gallery article.off { opacity: 0.45; }
@@ -169,6 +170,7 @@ const answerEl = document.getElementById("answer");
 
 let pictures = [];
 let deck = [];
+let armedRemove = "";
 let index = 0;
 let mode = "mirror";
 let off = new Set();
@@ -489,7 +491,21 @@ function renderGallery() {
   cards.className = "cards";
   pictures.forEach((entry, poolIndex) => {
     const id = pictureId(entry);
-    if (removed.has(id)) return;
+    if (removed.has(id)) {
+      const hidden = document.createElement("article");
+      const restore = document.createElement("button");
+      restore.type = "button";
+      restore.textContent = "Put back";
+      restore.addEventListener("click", () => {
+        removed.delete(id);
+        saveRemoved();
+        armedRemove = "";
+        refreshGameKeepingPlace();
+      });
+      hidden.append(thumbnail(entry), restore);
+      cards.append(hidden);
+      return;
+    }
     const on = !off.has(id);
     const card = document.createElement("article");
     if (!on) card.className = "off";
@@ -511,8 +527,24 @@ function renderGallery() {
     toggle.addEventListener("click", () => togglePicture(poolIndex));
     const remove = document.createElement("button");
     remove.type = "button";
-    remove.textContent = "Remove";
-    remove.addEventListener("click", () => removePicture(entry));
+    const armed = armedRemove === id;
+    remove.textContent = armed ? "Remove now" : "Remove";
+    remove.classList.toggle("is-armed", armed);
+    remove.addEventListener("click", () => {
+      if (armedRemove !== id) {
+        armedRemove = id;
+        galleryEl.querySelectorAll("button.is-armed").forEach((button) => {
+          if (button === remove) return;
+          button.classList.remove("is-armed");
+          button.textContent = "Remove";
+        });
+        remove.classList.add("is-armed");
+        remove.textContent = "Remove now";
+        return;
+      }
+      armedRemove = "";
+      removePicture(entry);
+    });
     card.append(thumbnail(entry), answer, toggle, remove);
     knownGroups().forEach((name) => {
       const label = document.createElement("label");
@@ -2168,6 +2200,13 @@ function markPictures() {
 
 document.getElementById("pictures").addEventListener("click", () => {
   galleryEl.classList.toggle("open");
+  if (!galleryEl.classList.contains("open") && armedRemove) {
+    armedRemove = "";
+    galleryEl.querySelectorAll("button.is-armed").forEach((button) => {
+      button.classList.remove("is-armed");
+      button.textContent = "Remove";
+    });
+  }
   markPictures();
 });
 document.getElementById("step-back").addEventListener("click", () => {
