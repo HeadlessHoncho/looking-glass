@@ -1,4 +1,6 @@
-# Fourier Pictionary
+# Looking Glass
+
+This is Grok's working fork of [Fourier Pictionary](https://github.com/HeadlessHoncho/fourier-pictionary). Releases stay on Fourier Pictionary. New work lands here.
 
 The same steps are in `START HERE.txt`, which is included in the download.
 
