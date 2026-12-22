@@ -728,7 +728,9 @@ document.querySelector("#tapestry img").addEventListener("load", () => {
 
 function markTransport() {
   const playButton = document.getElementById("play");
-  const label = running ? "Playing" : "Play";
+  let label = "Play";
+  if (running) label = "Playing";
+  else if (mode === "mirror" && glassReady() && glassAtEnd()) label = "Replay";
   if (playButton.textContent !== label) playButton.textContent = label;
   playButton.classList.toggle("is-running", running);
   playButton.setAttribute("aria-pressed", String(running));
