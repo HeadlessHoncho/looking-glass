@@ -35,7 +35,9 @@
   #side { position: absolute; z-index: 9; right: 1.1vw; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: stretch; gap: 18px; }
   #side .row, #corner { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
   #side button, #side #add-images { white-space: nowrap; text-align: center; padding: 7px 12px; }
-  #side button[aria-pressed="false"] { background: #6b5c50; }
+  #autoscale[aria-pressed="false"],
+  #graphics[aria-pressed="false"] { background: #6b5c50; }
+  #play.is-running { box-shadow: inset 0 0 0 2px #fff8ee; }
   body.plain #mirror, body.plain #mirror-frame, body.plain #tapestry { visibility: hidden; }
   #mirror, #mirror-frame { position: absolute; pointer-events: none; }
   #mirror { inset: 0; width: 100%; height: 100%; z-index: 1; }
@@ -710,7 +712,16 @@ document.querySelector("#tapestry img").addEventListener("load", () => {
   showAnswer(current());
 });
 
+function markTransport() {
+  const playButton = document.getElementById("play");
+  const label = running ? "Playing" : "Play";
+  if (playButton.textContent !== label) playButton.textContent = label;
+  playButton.classList.toggle("is-running", running);
+  playButton.setAttribute("aria-pressed", String(running));
+}
+
 function describe() {
+  markTransport();
   const entry = current();
   if (!pictures.length) {
     whichEl.textContent = "";
