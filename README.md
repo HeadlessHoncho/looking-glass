@@ -51,7 +51,7 @@ The pictures and the compiled engine are inside the setup program and the zip. A
 8. Click Manage images. Each picture has On, Off, Remove, and a box for the answer. Click Close images to put the list away. Example pictures turns off every picture that came with the game. Add group makes a collection. A collection button says Include or Exclude. Check a collection on a picture to put that picture in it.
 9. To add a photo of your own, click Add Images. Click Choose pictures and pick a photo. Type an answer if you want one. Leave both sequence boxes empty. Click Add to the game. Then click Open the game.
 10. The box "create fourier sequence?" saves a drawing sequence. The box "create circle sequence?" saves a circle sequence. Check a box when you want that, then click Add to the game. Saving one of those can take a few minutes. With both boxes empty, the photo is used in the mirror.
-11. Click Autoscale to fit a wide picture entirely inside the oval. Click Graphics to hide or show the mirror and the banner.
+11. Click Autoscale to fit a wide picture entirely inside the oval. That button says Autoscale on while it is set, and Autoscale off otherwise. Click Graphics to hide or show the mirror and the banner. It says Graphics on or Graphics off. Both stay lit, so they do not look like a button that cannot be clicked.
 
 ## Remove it
 

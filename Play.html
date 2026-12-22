@@ -35,9 +35,8 @@
   #side { position: absolute; z-index: 9; right: 1.1vw; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: stretch; gap: 18px; }
   #side .row, #corner { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
   #side button, #side #add-images { white-space: nowrap; text-align: center; padding: 7px 12px; }
-  #autoscale[aria-pressed="false"],
-  #graphics[aria-pressed="false"] { background: #6b5c50; }
-  #play.is-running, #pictures.is-open, #reveal.is-revealed { box-shadow: inset 0 0 0 2px #fff8ee; }
+  #play.is-running, #pictures.is-open, #reveal.is-revealed,
+  #autoscale[aria-pressed="true"], #graphics[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #fff8ee; }
   #pictures { display: grid; }
   #pictures span { grid-area: 1 / 1; }
   #pictures .when-open, #pictures.is-open .when-closed { visibility: hidden; }
@@ -108,8 +107,8 @@
       <button id="step-forward" type="button">Step forward</button>
     </div>
     <div class="row">
-      <button id="autoscale" type="button" aria-pressed="false">Autoscale</button>
-      <button id="graphics" type="button" aria-pressed="true">Graphics</button>
+      <button id="autoscale" type="button" aria-pressed="false">Autoscale off</button>
+      <button id="graphics" type="button" aria-pressed="true">Graphics on</button>
     </div>
     <div id="corner">
       <button id="pictures" type="button" aria-expanded="false"><span class="when-closed">Manage images</span><span class="when-open" aria-hidden="true">Close images</span></button>
@@ -283,8 +282,18 @@ function loadViewToggles() {
   }
   glassAutoscale = autoscale;
   document.body.classList.toggle("plain", !graphicsOn);
-  document.getElementById("autoscale").setAttribute("aria-pressed", String(autoscale));
-  document.getElementById("graphics").setAttribute("aria-pressed", String(graphicsOn));
+  markView();
+}
+
+function markView() {
+  const autoscaleButton = document.getElementById("autoscale");
+  const graphicsButton = document.getElementById("graphics");
+  const autoscaleLabel = autoscale ? "Autoscale on" : "Autoscale off";
+  const graphicsLabel = graphicsOn ? "Graphics on" : "Graphics off";
+  if (autoscaleButton.textContent !== autoscaleLabel) autoscaleButton.textContent = autoscaleLabel;
+  if (graphicsButton.textContent !== graphicsLabel) graphicsButton.textContent = graphicsLabel;
+  autoscaleButton.setAttribute("aria-pressed", String(autoscale));
+  graphicsButton.setAttribute("aria-pressed", String(graphicsOn));
 }
 
 function saveViewToggles() {
@@ -2164,14 +2173,14 @@ document.getElementById("step-back").addEventListener("click", () => {
 document.getElementById("autoscale").addEventListener("click", () => {
   autoscale = !autoscale;
   glassAutoscale = autoscale;
-  document.getElementById("autoscale").setAttribute("aria-pressed", String(autoscale));
+  markView();
   saveViewToggles();
   repaintMirror();
 });
 document.getElementById("graphics").addEventListener("click", () => {
   graphicsOn = !graphicsOn;
   document.body.classList.toggle("plain", !graphicsOn);
-  document.getElementById("graphics").setAttribute("aria-pressed", String(graphicsOn));
+  markView();
   saveViewToggles();
 });
 document.getElementById("step-forward").addEventListener("click", () => {
