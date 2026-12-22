@@ -8,7 +8,7 @@ The same steps are in `START HERE.txt`, which is included in the download.
 
 Double-click `RUN ME_THIS_ONE_IGNORE_THE_OTHER_FILES_AND_CLICK_HERE_DAD.html`. That opens the game. Click Play. The picture comes out of the fog inside the mirror.
 
-Manage images turns each picture on or off, removes one, and sets its answer. Example pictures turns off every picture that came with the game. Add group makes a collection, and each collection can be included or excluded. Add Images, at the bottom right, brings in a picture from this computer. The answer is typed there too. Check “create fourier sequence?” or “create circle sequence?” when you want that animation saved. Reveal shows the picture with the fog gone, and shows the answer.
+Manage images turns each picture on or off, removes one, and sets its answer. While that list is open, the button says Close images. Example pictures turns off every picture that came with the game. Add group makes a collection, and each collection can be included or excluded. Add Images, at the bottom right, brings in a picture from this computer. The answer is typed there too. Check “create fourier sequence?” or “create circle sequence?” when you want that animation saved. Reveal shows the picture with the fog gone, and shows the answer.
 
 The fifty photographs are in `importance/pictures/`. Their licenses and photographers are in `importance/CREDITS.md`. The code is MIT. The photographs keep their own licenses. `mirror.png` is the frame.
 
@@ -48,7 +48,7 @@ The pictures and the compiled engine are inside the setup program and the zip. A
 5. Click Step forward or Step back to move one clear step. The buttons are a column on the brick to the right of the mirror.
 6. Click Reveal. The fog goes away. When the picture has a name, it is scorched into the tapestry, bent along the sag and the wrinkles.
 7. Click Shuffle to change the order of the pictures.
-8. Click Manage images. Each picture has On, Off, Remove, and a box for the answer. Example pictures turns off every picture that came with the game. Add group makes a collection. A collection button says Include or Exclude. Check a collection on a picture to put that picture in it.
+8. Click Manage images. Each picture has On, Off, Remove, and a box for the answer. Click Close images to put the list away. Example pictures turns off every picture that came with the game. Add group makes a collection. A collection button says Include or Exclude. Check a collection on a picture to put that picture in it.
 9. To add a photo of your own, click Add Images. Click Choose pictures and pick a photo. Type an answer if you want one. Leave both sequence boxes empty. Click Add to the game. Then click Open the game.
 10. The box "create fourier sequence?" saves a drawing sequence. The box "create circle sequence?" saves a circle sequence. Check a box when you want that, then click Add to the game. Saving one of those can take a few minutes. With both boxes empty, the photo is used in the mirror.
 11. Click Autoscale to fit a wide picture entirely inside the oval. Click Graphics to hide or show the mirror and the banner.

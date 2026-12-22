@@ -37,7 +37,11 @@
   #side button, #side #add-images { white-space: nowrap; text-align: center; padding: 7px 12px; }
   #autoscale[aria-pressed="false"],
   #graphics[aria-pressed="false"] { background: #6b5c50; }
-  #play.is-running { box-shadow: inset 0 0 0 2px #fff8ee; }
+  #play.is-running, #pictures.is-open { box-shadow: inset 0 0 0 2px #fff8ee; }
+  #pictures { display: grid; }
+  #pictures span { grid-area: 1 / 1; }
+  #pictures .when-open, #pictures.is-open .when-closed { visibility: hidden; }
+  #pictures.is-open .when-open { visibility: visible; }
   body.plain #mirror, body.plain #mirror-frame, body.plain #tapestry { visibility: hidden; }
   #mirror, #mirror-frame { position: absolute; pointer-events: none; }
   #mirror { inset: 0; width: 100%; height: 100%; z-index: 1; }
@@ -108,7 +112,7 @@
       <button id="graphics" type="button" aria-pressed="true">Graphics</button>
     </div>
     <div id="corner">
-      <button id="pictures" type="button" aria-expanded="false">Manage images</button>
+      <button id="pictures" type="button" aria-expanded="false"><span class="when-closed">Manage images</span><span class="when-open" aria-hidden="true">Close images</span></button>
       <a id="add-images" href="Add.html">Add Images</a>
     </div>
   </div>
@@ -2103,9 +2107,18 @@ document.getElementById("play").addEventListener("click", play);
 document.getElementById("stop").addEventListener("click", stop);
 document.getElementById("shuffle").addEventListener("click", shuffleDeck);
 document.getElementById("reveal").addEventListener("click", reveal);
+function markPictures() {
+  const button = document.getElementById("pictures");
+  const open = galleryEl.classList.contains("open");
+  button.classList.toggle("is-open", open);
+  button.setAttribute("aria-expanded", String(open));
+  button.querySelector(".when-closed").setAttribute("aria-hidden", String(open));
+  button.querySelector(".when-open").setAttribute("aria-hidden", String(!open));
+}
+
 document.getElementById("pictures").addEventListener("click", () => {
-  const open = galleryEl.classList.toggle("open");
-  document.getElementById("pictures").setAttribute("aria-expanded", String(open));
+  galleryEl.classList.toggle("open");
+  markPictures();
 });
 document.getElementById("step-back").addEventListener("click", () => {
   if (mode !== "mirror" || !glassStep(-1)) return;
