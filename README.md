@@ -43,11 +43,11 @@ The pictures and the compiled engine are inside the setup program and the zip. A
 
 1. The game starts in the mirror. The picture is hidden in fog.
 2. Click Play. The important parts come out of the fog first. It stops when the picture is whole.
-3. Click Next for another picture. Click Previous to go back.
+3. Click Next for another picture. Click Previous to go back. Both are dim when only one picture is on.
 4. Click Stop to pause. Stop is dim when the round is not running. Click Play to go on from the same place. While it is running, that button says Playing. When the picture is whole, it says Replay, and the next click starts again from the beginning. The space bar does the same thing as Play and Stop.
 5. Click Step forward or Step back to move one clear step. Step back is dim at the first step, and Step forward is dim when the picture is whole. The buttons are a column on the brick to the right of the mirror.
 6. Click Reveal. The fog goes away and the button says Revealed. When the picture has a name, it is scorched into the tapestry, bent along the sag and the wrinkles. Click Revealed to put the fog back. The answer hides again.
-7. Click Shuffle to change the order of the pictures.
+7. Click Shuffle to change the order of the pictures. It is dim when only one picture is on.
 8. Click Manage images. Each picture has On, Off, Remove, and a box for the answer. On has a light edge. Off stays lit, and only its thumbnail fades. Remove changes to Remove now, and the picture leaves on that second click. A removed example stays in the list as Put back. Click Close images to put the list away. Example pictures turns off every picture that came with the game, and those thumbnails fade. If nothing is left on, the mirror goes dark and the page says every picture is turned off. Add group stays dim until the name is new, and Enter adds the collection. A collection button says Include or Exclude. Include has a light edge, and Exclude stays lit. Check a collection on a picture to put that picture in it.
 9. To add a photo of your own, click Add Images. Click Choose pictures and pick a photo. Type an answer if you want one. Leave both sequence boxes empty. Click Add to the game. Then click Open the game.
 10. The box "create fourier sequence?" saves a drawing sequence. The box "create circle sequence?" saves a circle sequence. Check a box when you want that, then click Add to the game. Saving one of those can take a few minutes. With both boxes empty, the photo is used in the mirror.
@@ -59,7 +59,7 @@ Click the Start button, type Uninstall Fourier, and click Uninstall Fourier Pict
 
 The game plays in the mirror. Play walks the picture out of the fog, about forty seconds, then holds. Step back and Step forward land on the next fully clear step. Step back stays dim on the first step, and Step forward stays dim when the picture is whole. Reveal shows the picture with the fog gone, and shows the answer when one is set. Click it again to put the fog back. The game never shows a file name.
 
-Pictures can be turned on or off from Manage images. Previous and Next move through the ones that are on, and wrap around. Play starts the round. While it is running, that button says Playing. When the picture is whole, it says Replay, and the next click starts again from the beginning. Stop pauses, and it is dim when the round is not running. Shuffle reorders the pictures that are on. The space bar starts the round and pauses it, the same as Play and Stop. It does not press whichever button was clicked last. Space is left alone while typing.
+Pictures can be turned on or off from Manage images. Previous and Next move through the ones that are on, and wrap around. They are dim when only one picture is on. Play starts the round. While it is running, that button says Playing. When the picture is whole, it says Replay, and the next click starts again from the beginning. Stop pauses, and it is dim when the round is not running. Shuffle reorders the pictures that are on, and it is dim when only one is on. The space bar starts the round and pauses it, the same as Play and Stop. It does not press whichever button was clicked last. Space is left alone while typing.
 
 `Add.html` adds pictures to the pool. Each one is shown beside a drawing at 500 transformations. Check “create fourier sequence?” to store that sequence. Check “create circle sequence?” to store the circle sequence. Both boxes start clear. A picture left with both clear is used in the mirror. The sequence frames are PNG for now. Nothing is published.
 

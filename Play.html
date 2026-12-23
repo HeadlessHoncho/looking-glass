@@ -379,10 +379,19 @@ function rebuildDeck(preferPool) {
 function setPlayEnabled(enabled) {
   playButtons.forEach((button) => {
     if (button.id === "step-back" || button.id === "step-forward" || button.id === "stop") return;
+    if (button.id === "prev" || button.id === "next" || button.id === "shuffle") return;
     button.disabled = !enabled;
   });
   markSteps();
   markStop();
+  markNav();
+}
+
+function markNav() {
+  const movable = deck.length > 1 && !!current();
+  document.getElementById("prev").disabled = !movable;
+  document.getElementById("next").disabled = !movable;
+  document.getElementById("shuffle").disabled = !movable;
 }
 
 function markSteps() {
@@ -800,6 +809,7 @@ function markTransport() {
   markReveal();
   markSteps();
   markStop();
+  markNav();
 }
 
 function markReveal() {
@@ -2211,8 +2221,14 @@ function paintClear() {
   ctx.drawImage(source, (entry.w - sw) / 2, (entry.h - sh) / 2, sw, sh, 0, 0, dw, dh);
 }
 
-document.getElementById("prev").addEventListener("click", () => show(index - 1));
-document.getElementById("next").addEventListener("click", () => show(index + 1));
+document.getElementById("prev").addEventListener("click", () => {
+  if (deck.length < 2) return;
+  show(index - 1);
+});
+document.getElementById("next").addEventListener("click", () => {
+  if (deck.length < 2) return;
+  show(index + 1);
+});
 document.getElementById("play").addEventListener("click", play);
 document.getElementById("stop").addEventListener("click", stop);
 document.getElementById("shuffle").addEventListener("click", shuffleDeck);
