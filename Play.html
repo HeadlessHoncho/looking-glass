@@ -479,14 +479,26 @@ function renderGallery() {
   const addGroup = document.createElement("button");
   addGroup.type = "button";
   addGroup.textContent = "Add group";
-  addGroup.addEventListener("click", () => {
+  const commitGroup = () => {
     const name = groupInput.value.trim();
     if (!name || groupNames.includes(name)) return;
     groupNames.push(name);
     saveGroups();
     groupInput.value = "";
     renderGallery();
+  };
+  const markAddGroup = () => {
+    const name = groupInput.value.trim();
+    addGroup.disabled = !name || groupNames.includes(name);
+  };
+  addGroup.addEventListener("click", commitGroup);
+  groupInput.addEventListener("input", markAddGroup);
+  groupInput.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    commitGroup();
   });
+  markAddGroup();
   groups.append(groupInput, addGroup);
   const cards = document.createElement("div");
   cards.className = "cards";
