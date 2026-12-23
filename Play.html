@@ -52,7 +52,7 @@
   #gallery .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
   #gallery .groups { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
   #gallery .groups button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #fff8ee; }
-  #gallery button.is-armed { box-shadow: inset 0 0 0 2px #fff8ee; }
+  #gallery button.is-armed, #add-view .added button.is-armed { box-shadow: inset 0 0 0 2px #fff8ee; }
   #gallery .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
   #gallery article { display: grid; gap: 6px; background: #16110d; border: 1px solid #6b5c50; padding: 8px; }
   #gallery article button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #fff8ee; }
@@ -74,7 +74,6 @@
   #add-view .added { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-top: 12px; }
   #add-view .added article { display: grid; gap: 6px; justify-items: center; background: #16110d; border: 1px solid #6b5c50; padding: 8px; }
   #add-view .added canvas { width: 100%; height: 88px; max-height: none; }
-  #add-view .added button { background: #6b5c50; }
   #add-view .added p { margin: 0; text-align: center; }
   #add-view a { color: #e7c3a8; }
 </style>
@@ -2364,6 +2363,7 @@ let started = false;
 let pending = [];
 let staging = false;
 let committing = false;
+let armedAdded = "";
 
 function releaseSequences(exceptId) {
   Object.keys(sequenceOf).forEach((id) => {
@@ -2705,9 +2705,24 @@ function renderAdder() {
     });
     const remove = document.createElement("button");
     remove.type = "button";
-    remove.textContent = "Remove";
+    const removeId = pictureId(entry);
+    const armed = armedAdded === removeId;
+    remove.textContent = armed ? "Remove now" : "Remove";
+    remove.classList.toggle("is-armed", armed);
     remove.addEventListener("click", async () => {
-      const removed = pictureId(entry);
+      if (armedAdded !== removeId) {
+        armedAdded = removeId;
+        addedBox.querySelectorAll("button.is-armed").forEach((button) => {
+          if (button === remove) return;
+          button.classList.remove("is-armed");
+          button.textContent = "Remove";
+        });
+        remove.classList.add("is-armed");
+        remove.textContent = "Remove now";
+        return;
+      }
+      armedAdded = "";
+      const removed = removeId;
       await forgetPicture(removed);
       fileAdded = fileAdded.filter((item) => pictureId(item) !== removed);
       const gone = sequenceOf[removed];
