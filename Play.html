@@ -448,6 +448,28 @@ function knownGroups() {
 
 function renderGallery() {
   const open = galleryEl.classList.contains("open");
+  const scrollTop = galleryEl.scrollTop;
+  const drafts = new Map();
+  let groupDraft = null;
+  const oldGroup = galleryEl.querySelector(".groups input");
+  if (oldGroup) {
+    groupDraft = {
+      value: oldGroup.value,
+      focus: document.activeElement === oldGroup,
+      start: oldGroup.selectionStart,
+      end: oldGroup.selectionEnd,
+    };
+  }
+  galleryEl.querySelectorAll("article[data-id]").forEach((card) => {
+    const input = card.querySelector("input[type='text']");
+    if (!input) return;
+    drafts.set(card.dataset.id, {
+      value: input.value,
+      focus: document.activeElement === input,
+      start: input.selectionStart,
+      end: input.selectionEnd,
+    });
+  });
   galleryEl.replaceChildren();
   if (open) galleryEl.classList.add("open");
   const bar = document.createElement("div");
@@ -589,6 +611,30 @@ function renderGallery() {
     cards.append(card);
   });
   galleryEl.append(bar, groups, cards);
+  if (groupDraft) {
+    groupInput.value = groupDraft.value;
+    markAddGroup();
+    if (groupDraft.focus) {
+      groupInput.focus();
+      groupInput.setSelectionRange(groupDraft.start, groupDraft.end);
+    }
+  }
+  drafts.forEach((draft, id) => {
+    const input = cards.querySelector(`article[data-id="${CSS.escape(id)}"] input[type="text"]`);
+    if (!input || input.value === draft.value) {
+      if (input && draft.focus) {
+        input.focus();
+        input.setSelectionRange(draft.start, draft.end);
+      }
+      return;
+    }
+    input.value = draft.value;
+    if (draft.focus) {
+      input.focus();
+      input.setSelectionRange(draft.start, draft.end);
+    }
+  });
+  if (scrollTop) galleryEl.scrollTop = scrollTop;
 }
 
 function togglePicture(poolIndex) {
