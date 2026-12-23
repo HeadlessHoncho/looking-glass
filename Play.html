@@ -2132,11 +2132,14 @@ function shuffleDeck() {
 function play() {
   const entry = current();
   if (!entry) return;
+  if (running) {
+    stop();
+    return;
+  }
   if (mode === "mirror") {
     if (!glassReady()) return;
     revealed = false;
     if (glassAtEnd()) glassRestart();
-    if (running) return;
     running = true;
     paused = false;
     glassRevealMs = 0;
@@ -2147,7 +2150,6 @@ function play() {
   if (mode === "pieces") {
     if (!cells) return;
     if (!wrong.length) scramble();
-    if (running) return;
     running = true;
     paused = false;
     lastTick = 0;
@@ -2162,7 +2164,6 @@ function play() {
       const bitmaps = circleFramesOf[id];
       if (!bitmaps || !bitmaps.length) return;
     } else if (!circlePiecesOf[id] || !circlePiecesOf[id].length) return;
-    if (running) return;
     if (frame >= total) {
       frame = 1;
       paintCircles(entry);
@@ -2178,7 +2179,6 @@ function play() {
   if (entry.fourier === true) {
     const bitmaps = sequenceOf[id];
     if (!bitmaps || !bitmaps.length) return;
-    if (running) return;
     if (frame >= bitmaps.length) {
       frame = 1;
       paintSequence(entry);
@@ -2192,7 +2192,6 @@ function play() {
   }
   if (curvesOf[id] === undefined || !curvesOf[id].length) return;
   if (frame >= pictureTerms(entry)) frame = 1;
-  if (running) return;
   running = true;
   paused = false;
   lastTick = 0;
