@@ -506,6 +506,7 @@ function renderGallery() {
     const id = pictureId(entry);
     if (removed.has(id)) {
       const hidden = document.createElement("article");
+      hidden.dataset.id = id;
       const restore = document.createElement("button");
       restore.type = "button";
       restore.textContent = "Put back";
@@ -521,6 +522,7 @@ function renderGallery() {
     }
     const on = !off.has(id);
     const card = document.createElement("article");
+    card.dataset.id = id;
     if (!inPlay(entry)) card.className = "off";
     const answer = document.createElement("input");
     answer.type = "text";
@@ -2475,7 +2477,7 @@ async function warmThumbs() {
       canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
       canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
       thumbs[id] = canvas;
-      if (galleryEl.classList.contains("open") && i % 5 === 4) renderGallery();
+      placeThumb(id);
     } catch (error) {
       /* This example stays blank in the list. */
     } finally {
@@ -2483,7 +2485,16 @@ async function warmThumbs() {
     }
     await yieldFrame();
   }
-  if (galleryEl.classList.contains("open")) renderGallery();
+}
+
+function placeThumb(id) {
+  const thumb = thumbs[id];
+  if (!thumb || !galleryEl.classList.contains("open")) return;
+  const card = galleryEl.querySelector(`article[data-id="${CSS.escape(id)}"]`);
+  if (!card) return;
+  const old = card.querySelector("canvas");
+  if (!old || old === thumb) return;
+  old.replaceWith(thumb);
 }
 
 async function removePicture(entry) {
