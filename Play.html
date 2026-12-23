@@ -509,7 +509,7 @@ function renderGallery() {
     }
     const on = !off.has(id);
     const card = document.createElement("article");
-    if (!on) card.className = "off";
+    if (!inPlay(entry)) card.className = "off";
     const answer = document.createElement("input");
     answer.type = "text";
     answer.value = entry.answer || "";
