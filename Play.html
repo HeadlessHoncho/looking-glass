@@ -11,7 +11,7 @@
   body:not(.adding) #title, body:not(.adding) #which, body:not(.adding) #status { display: none; }
   body.adding header { position: static; background: transparent; display: block; padding: 22px 20px 0; max-width: 980px; margin: 0 auto; pointer-events: auto; }
   body.adding #status, body.adding #which, body.adding #answer, body.adding #pictures, body.adding #add-images { display: none; }
-  body.needs-note:not(.adding) #status { display: block; position: fixed; z-index: 5; left: 0; right: 0; top: 46%; text-align: center; color: #c9b79a; }
+  body.needs-note:not(.adding) #status { display: block; position: fixed; z-index: 6; left: 0; right: 220px; top: 30%; text-align: center; color: #f3eadb; pointer-events: none; }
   h1 { font-family: Palatino, "Palatino Linotype", serif; font-weight: 600; font-size: 28px; margin: 0 12px 0 0; }
   p { margin: 0; }
   #which, #status { color: #c9b79a; }
@@ -779,7 +779,7 @@ function markTransport() {
   const playButton = document.getElementById("play");
   let label = "Play";
   if (running) label = "Playing";
-  else if (mode === "mirror" && glassReady() && glassAtEnd()) label = "Replay";
+  else if (current() && mode === "mirror" && glassReady() && glassAtEnd()) label = "Replay";
   if (playButton.textContent !== label) playButton.textContent = label;
   playButton.classList.toggle("is-running", running);
   playButton.setAttribute("aria-pressed", String(running));
@@ -797,9 +797,22 @@ function markReveal() {
   button.setAttribute("aria-pressed", String(showing));
 }
 
+function clearMirror() {
+  glassPixels = null;
+  if (!glassCtx || !glassCanvas) return;
+  glassCtx.fillStyle = "#050505";
+  glassCtx.fillRect(0, 0, glassCanvas.width, glassCanvas.height);
+}
+
 function describe() {
-  markTransport();
   const entry = current();
+  if (!entry) {
+    revealed = false;
+    answerEl.hidden = true;
+    answerEl.classList.remove("strike");
+    clearMirror();
+  }
+  markTransport();
   if (!pictures.length) {
     whichEl.textContent = "";
     answerEl.hidden = true;
