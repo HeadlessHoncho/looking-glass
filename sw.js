@@ -21,6 +21,7 @@ const ASSETS = [
   "./resources/settings.js",
   "./resources/party.js",
   "./resources/share.js",
+  "./resources/draw.js",
   "./resources/keys.js",
   "./importance/mirror-1792.webp",
   "./importance/mirror-frame.webp",

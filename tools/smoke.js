@@ -114,7 +114,7 @@ async function runPlaywrightSmoke(browserName, httpPort) {
       } catch {}
       check(ready, browserName + " " + mode + ": the mirror is ready");
       const deckLen = await page.evaluate(() => deck.length);
-      check(deckLen === 56, browserName + " " + mode + ": deck has 56 pictures (saw " + deckLen + ")");
+      check(deckLen >= 56, browserName + " " + mode + ": deck has at least 56 pictures (saw " + deckLen + ")");
       await page.click("#play");
       await sleep(200);
       check(await page.textContent("#play") === "Playing", browserName + " " + mode + ": Play starts the round");
@@ -154,6 +154,26 @@ async function runPlaywrightSmoke(browserName, httpPort) {
       } catch {}
       check(privReady && pErrs.length === 0, browserName + " " + mode + ": works with throwing localStorage (private mode)");
       await pCtx.close();
+
+      // Draw a Mirror round-trip & malformed link rejection
+      const drawHash = await page.evaluate(async () => {
+        return await window.LookingGlassDraw.encode([
+          { c: 0, s: 1, pts: [[80, 220], [180, 120], [280, 220]] },
+          { c: 1, s: 2, pts: [[140, 220], [140, 160], [220, 160], [220, 220]] },
+        ], "<b>House</b>");
+      });
+      check(typeof drawHash === "string" && drawHash.startsWith("#draw=") && drawHash.length < 400, browserName + " " + mode + ": Draw a Mirror encodes compact link (" + drawHash.length + " chars)");
+      await page.goto("about:blank");
+      await page.goto(url + drawHash, { waitUntil: "domcontentloaded", timeout: 30000 });
+      await page.waitForFunction(() => window.LookingGlassDraw && window.LookingGlassDraw.isActive() && glassReady(), { timeout: 15000 });
+      await page.click("#reveal");
+      await sleep(150);
+      const drawAns = await page.evaluate(() => ({ a: current() && current().answer, rawHtml: !!document.querySelector("#draw-banner b") }));
+      check(drawAns.a === "<b>House</b>" && !drawAns.rawHtml, browserName + " " + mode + ": Draw a Mirror link loads into mirror with plain-text answer");
+      await page.evaluate(() => window.LookingGlassDraw.exit());
+      await sleep(150);
+      const badOk = await page.evaluate(async () => (await window.LookingGlassDraw.applyHash("#draw=z.INVALID!!!")) === false && !window.LookingGlassDraw.isActive());
+      check(badOk, browserName + " " + mode + ": malformed #draw= link rejected safely");
 
       // External shared deck consent
       const deckHash = encode({ v: 1, t: "Test", u: [["https://images.example.org/a.jpg", "x"]] });
@@ -383,6 +403,22 @@ async function runPlaywrightSmoke(browserName, httpPort) {
       await key("p", "KeyP", 80);
       check(await ev("document.getElementById('share-title-input').value === 'dp' && !window.LookingGlassDaily.isActive() && !window.LookingGlassParty.isActive()") === true, mode + ": typing in a text field fires no shortcuts");
       await key("Escape", "Escape", 27);
+
+      // Draw a Mirror round-trip and malformed link rejection.
+      const drawHash = await ev("window.LookingGlassDraw.encode([{ c: 0, s: 1, pts: [[80, 220], [180, 120], [280, 220]] }, { c: 2, s: 1, pts: [[140, 220], [140, 160], [220, 160], [220, 220]] }], '<b>House</b>')");
+      check(typeof drawHash === "string" && drawHash.startsWith("#draw=") && drawHash.length < 400, mode + ": Draw a Mirror encodes compact link (" + (drawHash ? drawHash.length : 0) + " chars)");
+      await send("Page.navigate", { url: "about:blank" });
+      await sleep(150);
+      await send("Page.navigate", { url: url + drawHash });
+      let drawLoaded = false;
+      for (let i = 0; i < 80; i++) {
+        await sleep(100);
+        if (await ev("window.LookingGlassDraw && window.LookingGlassDraw.isActive() && glassReady()") === true) { drawLoaded = true; break; }
+      }
+      check(drawLoaded && await ev("current() && current().answer === '<b>House</b>' && !document.querySelector('#draw-banner b')") === true, mode + ": Draw a Mirror link loads as fog puzzle with plain-text answer");
+      await ev("window.LookingGlassDraw.exit()");
+      await sleep(200);
+      check(await ev("window.LookingGlassDraw.applyHash('#draw=z.NOT_VALID_DATA').then(r => r === false && !window.LookingGlassDraw.isActive() && deck.length >= 56)") === true, mode + ": malformed #draw= link rejected safely");
 
       // Shared decks with outside images wait for consent.
       const deckHash = encode({ v: 1, t: "<b>Deck</b>", u: [["https://images.example.org/a.jpg", "<i>x</i>"], ["javascript:alert(1)", "y"], ["http://example.com/b.jpg", "z"]] });

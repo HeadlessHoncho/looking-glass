@@ -54,6 +54,7 @@ Choose which pictures to use in **Manage images**, then open **More… → Share
 
 ### More things you can change
 
+- **Draw a Mirror:** Open **More… → Draw a Mirror** to sketch a picture with your mouse or finger, set an answer, and share it as a self-contained `#draw=` link that plays as a fog puzzle with no outside images.
 - **Your own pictures:** Open **More… → Add Images** (or [Add.html](Add.html)) to add pictures from your device. They stay in your browser. **Manage images** lets you turn pictures on or off, remove them, set answers, and sort them into groups. In the add screen, ticking **create fourier sequence?** or **create circle sequence?** saves a drawing animation instead; that can take a few minutes.
 - **Display and sound:** **Autoscale** fits the whole picture inside the mirror, and **Graphics** hides or shows the mirror artwork. Sound is off until you turn it on. The game also respects your system's reduced-motion setting.
 - **Graphics card:** The fog is drawn with WebGL when available and falls back to Canvas 2D when it isn't.
