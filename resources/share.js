@@ -509,6 +509,11 @@
       window.LG_API.on("start", function () {
         if (location.hash.startsWith(HASH_PREFIX)) applySharedHash(location.hash);
       });
+      // On a warm load the game can start before this script runs, so the
+      // "start" event is missed. Apply the link now if the deck is already built.
+      if (location.hash.startsWith(HASH_PREFIX) && !sharedActive && window.LG_API.getDeck().length > 0) {
+        applySharedHash(location.hash);
+      }
     }
     window.addEventListener("hashchange", function () {
       if (location.hash.startsWith(HASH_PREFIX)) applySharedHash(location.hash);
