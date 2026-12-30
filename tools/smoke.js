@@ -167,6 +167,12 @@ function serve() {
       await ev("window.splitGame.setMode('climber')");
       await sleep(150);
       check(await ev("window.splitGame.getState().mode === 'climber'") === true, mode + ": Split Gaze switches to Glass Ascent");
+      await ev("window.splitGame.setMode('chimes')");
+      await sleep(150);
+      check(await ev("window.splitGame.getState().mode === 'chimes'") === true, mode + ": Split Gaze switches to Mirror Chimes");
+      await ev("document.getElementById('split-hard').click()");
+      check(await ev("window.splitGame.getState().hard === true") === true, mode + ": Split Gaze Hard mode toggles on");
+      await ev("document.getElementById('split-hard').click()");
       await ev("window.splitGame.setMode('asteroids')");
       await ev("document.getElementById('split-toggle').click()");
       await sleep(150);
