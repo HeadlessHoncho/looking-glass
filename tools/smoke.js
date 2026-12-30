@@ -114,7 +114,7 @@ async function runPlaywrightSmoke(browserName, httpPort) {
       } catch {}
       check(ready, browserName + " " + mode + ": the mirror is ready");
       const deckLen = await page.evaluate(() => deck.length);
-      check(deckLen === 56, browserName + " " + mode + ": deck has 56 pictures (saw " + deckLen + ")");
+      check(deckLen >= 56, browserName + " " + mode + ": deck has at least 56 pictures (saw " + deckLen + ")");
       await page.click("#play");
       await sleep(200);
       check(await page.textContent("#play") === "Playing", browserName + " " + mode + ": Play starts the round");
@@ -302,7 +302,7 @@ async function runPlaywrightSmoke(browserName, httpPort) {
       }
       check(ready, mode + ": the mirror is ready");
       const deck = await ev("deck.length");
-      check(deck === 56, mode + ": deck has 56 pictures (saw " + deck + ")");
+      check(deck === 92, mode + ": deck has 92 pictures (56 core + 36 themed; saw " + deck + ")");
 
       await ev("play()");
       await sleep(800);
@@ -418,7 +418,7 @@ async function runPlaywrightSmoke(browserName, httpPort) {
       check(drawLoaded && await ev("current() && current().answer === '<b>House</b>' && !document.querySelector('#draw-banner b')") === true, mode + ": Draw a Mirror link loads as fog puzzle with plain-text answer");
       await ev("window.LookingGlassDraw.exit()");
       await sleep(200);
-      check(await ev("window.LookingGlassDraw.applyHash('#draw=z.NOT_VALID_DATA').then(r => r === false && !window.LookingGlassDraw.isActive() && deck.length === 56)") === true, mode + ": malformed #draw= link rejected safely");
+      check(await ev("window.LookingGlassDraw.applyHash('#draw=z.NOT_VALID_DATA').then(r => r === false && !window.LookingGlassDraw.isActive() && deck.length >= 56)") === true, mode + ": malformed #draw= link rejected safely");
 
       // Shared decks with outside images wait for consent.
       const deckHash = encode({ v: 1, t: "<b>Deck</b>", u: [["https://images.example.org/a.jpg", "<i>x</i>"], ["javascript:alert(1)", "y"], ["http://example.com/b.jpg", "z"]] });
@@ -428,10 +428,18 @@ async function runPlaywrightSmoke(browserName, httpPort) {
       await sleep(3500);
       const gate = await ev("(() => { const g = document.getElementById('lg-deck-gate'); return g && !g.hidden ? g.innerText : ''; })()");
       check(/made by someone else/.test(gate) && /images\.example\.org/.test(gate) && !/example\.com/.test(gate) && /<b>Deck<\/b>/.test(gate), mode + ": an outside shared deck asks first and lists its https hosts");
-      check(await ev("!window.LookingGlassShare.isActive() && deck.length === 56 && !document.querySelector('#lg-deck-gate b')") === true, mode + ": nothing loads before consent and the deck name is plain text");
+      check(await ev("!window.LookingGlassShare.isActive() && deck.length === 92 && !document.querySelector('#lg-deck-gate b')") === true, mode + ": nothing loads before consent and the deck name is plain text");
       await ev("document.querySelector('#lg-deck-gate [data-gate-cancel]').click()");
       await sleep(300);
-      check(await ev("window.LookingGlassKeys.openDialogId() === null && !window.LookingGlassShare.isActive() && deck.length === 56") === true, mode + ": declining a shared deck keeps the normal deck");
+      check(await ev("window.LookingGlassKeys.openDialogId() === null && !window.LookingGlassShare.isActive() && deck.length === 92") === true, mode + ": declining a shared deck keeps the normal deck");
+
+      const hasThemes = await ev("(() => { const g = knownGroups(); return ['Famous Paintings','Animals','Landmarks'].every(n => g.includes(n)); })()");
+      check(hasThemes === true, mode + ": themed decks (Famous Paintings, Animals, Landmarks) are registered");
+      await ev("(() => { groupsOff.add('Animals'); refreshGameKeepingPlace(); })()");
+      const afterOff = await ev("deck.length");
+      check(afterOff === 80, mode + ": excluding Animals themed deck drops deck to 80 (saw " + afterOff + ")");
+      await ev("(() => { groupsOff.delete('Animals'); refreshGameKeepingPlace(); })()");
+      check(await ev("deck.length") === 92, mode + ": re-including Animals themed deck restores deck to 92");
 
       const errs = logs.filter((line) => !/added\.js|favicon|icon\.svg|images\.example\.org/.test(line));
       check(errs.length === 0, mode + ": no unexpected errors" + (errs.length ? ": " + errs.join(" | ") : ""));

@@ -11,17 +11,18 @@ if (Test-Path $dist) { Remove-Item -LiteralPath $dist -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $stage "resources") | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $stage "importance") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $stage "decks") | Out-Null
 
 $names = @(
   "Play.html", "Add.html", "Build.html", "Animate.html",
   "Play.bat", "Install.ps1", "Uninstall.ps1",
   "README.md", "START HERE.txt", "CREDITS.md", "credits.html", "THIRD_PARTY_NOTICES.md", "LICENSE", "manifest.webmanifest", "sw.js",
-  "resources\pool.js", "resources\pack.js", "resources\engine.js", "resources\circles.js",
-  "resources\glass.js", "resources\split.js", "resources\daily.js", "resources\audio.js", "resources\epicycle.js", "resources\settings.js", "resources\party.js", "resources\share.js",
-  "resources\draw.js", "resources\keys.js", "resources\icon.svg", "resources\frame.png", "resources\tapestry.png",
+  "resources\pool.js", "resources\decks.js", "resources\pack.js", "resources\engine.js", "resources\circles.js",
+  "resources\glass.js", "resources\split.js", "resources\daily.js", "resources\audio.js", "resources\epicycle.js", "resources\settings.js", "resources\party.js", "resources\share.js", "resources\draw.js", "resources\keys.js", "resources\icon.svg",
   "RUN ME_THIS_ONE_IGNORE_THE_OTHER_FILES_AND_CLICK_HERE_DAD.html",
   "importance\CREDITS.md",
   "importance\sources.js",
+  "decks\sources.js",
   "importance\tapestry-warp.js", "importance\mirror-1792.webp", "importance\tapestry-1080.webp"
 )
 # The mirror art may be PNG, WebP, or both. Package whichever files are present,
@@ -38,9 +39,20 @@ foreach ($piece in @("importance\mirror", "importance\mirror-frame", "importance
     throw "Missing " + (Join-Path $root $piece) + ".png or .webp"
   }
 }
+# Documentation is not part of the installed game.
+$names = @($names | Where-Object { ($_ -replace '\\', '/') -notmatch '^(\./)?docs(/|$)' })
+
 foreach ($name in $names) {
   Copy-Item -LiteralPath (Join-Path $root $name) -Destination (Join-Path $stage $name) -Force
 }
+
+# Documentation media and contributor docs are not installed, so link to GitHub.
+$readmePath = Join-Path $stage "README.md"
+$readme = [IO.File]::ReadAllText($readmePath)
+$raw = "https://raw.githubusercontent.com/HeadlessHoncho/looking-glass/main/docs/media/"
+$readme = $readme.Replace("](docs/media/", "](" + $raw).Replace('src="docs/media/', 'src="' + $raw)
+$readme = $readme.Replace("(CONTRIBUTING.md)", "(https://github.com/HeadlessHoncho/looking-glass/blob/main/CONTRIBUTING.md)")
+[IO.File]::WriteAllText($readmePath, $readme, (New-Object Text.UTF8Encoding $false))
 
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
