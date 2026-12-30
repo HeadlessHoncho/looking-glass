@@ -44,6 +44,17 @@ The pictures and the compiled engine are in the download. (Note: `installer/buil
 10. The box "create fourier sequence?" saves a drawing sequence. The box "create circle sequence?" saves a circle sequence. Check a box when you want that, then click Add to the game. Saving one of those can take a few minutes. With both boxes empty, the photo is used in the mirror.
 11. Click Autoscale to fit a wide picture entirely inside the oval. That button says Autoscale on while it is set, and Autoscale off otherwise. Click Graphics to hide or show the mirror and the banner. It says Graphics on or Graphics off. Both stay lit, so they do not look like a button that cannot be clicked.
 
+## Split Gaze mode
+
+Click **Split Gaze** to play a self-drawn canvas mini-game alongside the mirror while the picture rises from the fog (off by default):
+
+- **Mirror Shards** (`1`): an Asteroids-style shooter — rotate, thrust, and blast splitting shards.
+- **Glass Ascent** (`2`): a vertical tower climber — steer between solid, spring, and crumbling platforms as the shaft scrolls upward.
+
+Surviving and scoring in the mini-game speeds up the mirror reveal (up to 1.5×). Crashing or falling triggers a **Fog Surge** that pushes the reveal back 5%, briefly stalls it, and costs 60 points. Press **Reveal** (`R`) when you recognize the picture to score based on how early you guessed plus your mini-game points; local best scores are saved in your browser.
+
+While Split Gaze is on, **WASD** or **Arrow keys** and **Space** / **J** control the mini-game (touch buttons are provided on phones), **P** plays or pauses the round, **R** reveals, and **[** / **]** switch pictures.
+
 ## Remove it
 
 Delete the folder you extracted or cloned. If you installed an older release with the setup program, click the Start button, type Uninstall Fourier, and click Uninstall Fourier Pictionary. That removes the Start menu shortcuts and the installed copy.

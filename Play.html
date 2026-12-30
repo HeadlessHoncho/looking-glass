@@ -37,7 +37,8 @@
   #side .row, #corner { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
   #side button, #side #add-images, #side #credits { white-space: nowrap; text-align: center; padding: 7px 12px; }
   #play.is-running, #pictures.is-open, #reveal.is-revealed,
-  #autoscale[aria-pressed="true"], #graphics[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #fff8ee; }
+  #autoscale[aria-pressed="true"], #graphics[aria-pressed="true"], #split-toggle[aria-pressed="true"],
+  #split-panel .split-tabs button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #fff8ee; }
   #pictures { display: grid; }
   #pictures span { grid-area: 1 / 1; }
   #pictures .when-open, #pictures.is-open .when-closed { visibility: hidden; }
@@ -77,6 +78,27 @@
   #add-view .added canvas { width: 100%; height: 88px; max-height: none; }
   #add-view .added p { margin: 0; text-align: center; }
   #add-view a { color: #e7c3a8; }
+  #split-panel {
+    position: absolute; z-index: 9; left: 1.1vw; top: 50%; transform: translateY(-50%);
+    width: clamp(238px, 23.5vw, 316px); box-sizing: border-box;
+    background: rgba(11, 9, 8, 0.94); border: 1px solid #6b5c50; border-radius: 8px;
+    padding: 10px; display: flex; flex-direction: column; gap: 7px;
+  }
+  #split-panel[hidden] { display: none; }
+  #split-panel .split-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  #split-panel .split-title { font-family: Palatino, "Palatino Linotype", serif; font-size: 16px; font-weight: 600; color: #fff8ee; }
+  #split-panel .split-tabs { display: flex; gap: 5px; }
+  #split-panel .split-tabs button { padding: 4px 8px; font-size: 13px; background: #3a2a20; }
+  #split-panel .split-tabs button[aria-pressed="true"] { background: #9a3412; }
+  #split-panel .split-hud { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; font-size: 13px; color: #e2d5c0; }
+  #split-speed.is-boost { color: #fbbf24; font-weight: 600; }
+  #split-speed.is-surge, #split-status.is-surge { color: #f97316; font-weight: 600; }
+  #split-canvas { width: 100%; height: auto; aspect-ratio: 1 / 1; display: block; border: 1px solid #4a3d33; border-radius: 4px; background: #0b0908; touch-action: none; }
+  #split-status { font-size: 12.5px; color: #d6c5ad; min-height: 1.4em; line-height: 1.3; }
+  #split-touch { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  #split-touch button { padding: 7px 4px; font-size: 13px; background: #4a2819; touch-action: none; user-select: none; }
+  #split-touch button:active { background: #9a3412; }
+  #split-help { font-size: 11.5px; color: #a8957e; line-height: 1.3; }
   /* On a narrow screen the button column would cover the mirror, so the
      mirror and the buttons are grouped in the middle, with the buttons in
      rows just under the mirror. The edges of the wall fade into the dark
@@ -115,6 +137,12 @@
     /* While the list is open the buttons go back to the bottom, so the list can stop above them. */
     #game-view:has(#gallery.open) #side { position: absolute; left: 0; right: 0; bottom: 0; top: auto; }
     body.needs-note:not(.adding) #status { right: 0; }
+    body.split-on #game-view { justify-content: flex-start; overflow-y: auto; padding: 4px 0 14px; box-sizing: border-box; }
+    body.split-on #stage { order: 1; width: min(100vw, 380px); }
+    body.split-on #split-panel { order: 2; position: static; transform: none; width: min(94vw, 340px); margin: 6px auto 0; }
+    body.split-on #side { order: 3; }
+    body.split-on #status { order: 4; }
+    #split-canvas { max-height: 230px; width: auto; margin: 0 auto; }
   }
   /* On a short, narrow screen the mirror is narrower than the screen, so its
      left and right edges fade as well. */
@@ -166,6 +194,7 @@
     <div class="row">
       <button id="autoscale" type="button" aria-pressed="false">Autoscale off</button>
       <button id="graphics" type="button" aria-pressed="true">Graphics on</button>
+      <button id="split-toggle" type="button" aria-pressed="false" title="Split Gaze: play a mini-game while the picture clears">Split Gaze off</button>
     </div>
     <div id="corner">
       <button id="daily-btn" type="button" title="Daily Mirror (D)">Daily</button>
@@ -174,6 +203,29 @@
       <a id="credits" href="credits.html">Credits</a>
     </div>
   </div>
+  <aside id="split-panel" hidden aria-label="Split Gaze mini-game">
+    <div class="split-head">
+      <span class="split-title">Split Gaze</span>
+      <div class="split-tabs" role="group" aria-label="Choose mini-game">
+        <button id="split-tab-asteroids" type="button" aria-pressed="true" title="Mirror Shards (1)">Shards</button>
+        <button id="split-tab-climber" type="button" aria-pressed="false" title="Glass Ascent (2)">Ascent</button>
+      </div>
+    </div>
+    <div class="split-hud">
+      <span id="split-score">Score: 0</span>
+      <span id="split-best">Best: 0</span>
+      <span id="split-speed">Reveal: 1.00&times;</span>
+    </div>
+    <canvas id="split-canvas" width="300" height="300" aria-label="Split Gaze game canvas"></canvas>
+    <p id="split-status">Press P or Play to start the mirror &amp; mini-game.</p>
+    <div id="split-touch" aria-label="Touch controls">
+      <button id="split-touch-left" type="button" aria-label="Left">&larr;</button>
+      <button id="split-touch-right" type="button" aria-label="Right">&rarr;</button>
+      <button id="split-touch-up" type="button">Thrust</button>
+      <button id="split-touch-fire" type="button">Fire</button>
+    </div>
+    <p id="split-help"></p>
+  </aside>
   <div id="gallery"></div>
 </main>
 <main id="add-view" hidden>
@@ -201,6 +253,7 @@
 <script src="resources/circles.js"></script>
 <script src="importance/sources.js"></script>
 <script src="resources/glass.js"></script>
+<script src="resources/split.js"></script>
 <script src="importance/tapestry-warp.js"></script>
 <script>
 const DURATION_MS = 24000;
@@ -1274,6 +1327,7 @@ function reveal() {
     paint();
   } else if (mode === "mirror" && glassReady()) glassShowClear();
   else paintClear();
+  if (window.splitGame) window.splitGame.onReveal();
   describe();
   if (!answerEl.hidden) {
     answerEl.classList.remove("strike");
@@ -2199,6 +2253,7 @@ async function show(nextIndex) {
   revealed = false;
   answerEl.classList.remove("strike");
   if (mode === "mirror") glassPixels = null;
+  if (window.splitGame) window.splitGame.onPictureChange();
   const mine = job + 1;
   job = mine;
   index = (nextIndex + deck.length) % deck.length;
@@ -2389,7 +2444,8 @@ document.getElementById("step-forward").addEventListener("click", () => {
 });
 setInterval(() => {
   if (adding() || mode !== "mirror" || revealed) return;
-  const tick = glassTick(true, running);
+  const speed = window.splitGame ? window.splitGame.speedScale() : 1;
+  const tick = glassTick(true, running, speed);
   if (tick === "end") {
     running = false;
     paused = true;
@@ -2411,6 +2467,7 @@ function controlTarget(event) {
 function onGameKey(event) {
   if (typingTarget(event) || adding() || location.hash === "#add") return;
   if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if (window.splitGame && window.splitGame.handlesKey(event)) return;
   if (event.code === "Space") {
     // A focused button or link keeps Space, so it activates that control.
     if (controlTarget(event)) return;
@@ -2437,6 +2494,32 @@ function onGameKey(event) {
 
 document.addEventListener("keydown", onGameKey);
 document.addEventListener("keyup", onGameKey);
+
+if (window.splitGame) {
+  window.splitGame.init({
+    isRunning: () => running,
+    isRevealed: () => revealed,
+    isAdding: () => adding(),
+    isGalleryOpen: () => galleryEl.classList.contains("open"),
+    getPercent: () => glassPercent,
+    onFogSurge: (amount) => {
+      if (mode === "mirror" && glassReady() && !revealed) {
+        glassPushBack(amount);
+        describe();
+      }
+    },
+    onMirrorAction: (action) => {
+      if (action === "toggle-play") {
+        if (running) stop();
+        else play();
+      } else if (action === "prev") {
+        document.getElementById("prev").click();
+      } else if (action === "next") {
+        document.getElementById("next").click();
+      }
+    },
+  });
+}
 
 const IMAGE = /\.(png|jpe?g|gif|webp|bmp)$/i;
 const MAX_SIDE = 480;
