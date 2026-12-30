@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fourier Pictionary</title>
+<title>Looking Glass</title>
 <style>
   body { margin: 0; height: 100vh; overflow: hidden; background: #070605; color: #f3eadb; font: 17px "Segoe UI", sans-serif; }
   body.adding { height: auto; overflow: auto; }
@@ -128,7 +128,7 @@
 </head>
 <body>
 <header>
-  <h1 id="title">Fourier Pictionary</h1>
+  <h1 id="title">Looking Glass</h1>
   <p id="which"></p>
   <p id="status"></p>
 </header>
@@ -2529,8 +2529,8 @@ function applyView() {
   document.getElementById("game-view").hidden = adding();
   document.getElementById("add-view").hidden = !adding();
   document.getElementById("which").hidden = adding();
-  document.getElementById("title").textContent = adding() ? "Add Images" : "Fourier Pictionary";
-  document.title = adding() ? "Add Images" : "Fourier Pictionary";
+  document.getElementById("title").textContent = adding() ? "Add Images" : "Looking Glass";
+  document.title = adding() ? "Add Images" : "Looking Glass";
 }
 
 async function buildScenes() {
