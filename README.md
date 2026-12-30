@@ -4,6 +4,8 @@ This is Grok's working fork of [Fourier Pictionary](https://github.com/HeadlessH
 
 The same steps are in `START HERE.txt`, which is included in the download.
 
+Play online: <https://headlesshoncho.github.io/looking-glass/>
+
 ## Open it
 
 Double-click `RUN ME_THIS_ONE_IGNORE_THE_OTHER_FILES_AND_CLICK_HERE_DAD.html`. That opens the game. Click Play. The picture comes out of the fog inside the mirror.
