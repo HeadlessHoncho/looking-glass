@@ -90,6 +90,30 @@
   #split-panel .split-tabs { display: flex; gap: 5px; }
   #split-panel .split-tabs button { padding: 4px 8px; font-size: 13px; background: #3a2a20; }
   #split-panel .split-tabs button[aria-pressed="true"] { background: #9a3412; }
+  #split-panel .split-opts { display: flex; gap: 6px; }
+  #split-panel .split-opts button { flex: 1; padding: 3px 7px; font-size: 12px; background: #2d221b; }
+  #split-panel .split-opts button[aria-pressed="true"] { background: #7c2d12; box-shadow: inset 0 0 0 1.5px #fff8ee; }
+  @keyframes splitSurgeShake {
+    0%, 100% { transform: translateY(-50%) translateX(0); }
+    20% { transform: translateY(-50%) translateX(-4px); border-color: #f97316; }
+    45% { transform: translateY(-50%) translateX(4px); border-color: #ef4444; }
+    70% { transform: translateY(-50%) translateX(-2px); border-color: #f97316; }
+  }
+  @keyframes stageSurgePulse {
+    0%, 100% { filter: none; }
+    30% { filter: drop-shadow(0 0 14px rgba(239, 68, 68, 0.55)); }
+  }
+  @keyframes splitSurgeShakeNarrow {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-4px); border-color: #f97316; }
+    45% { transform: translateX(4px); border-color: #ef4444; }
+    70% { transform: translateX(-2px); border-color: #f97316; }
+  }
+  #split-panel.split-surge-flash { animation: splitSurgeShake 320ms ease-out; }
+  #stage.split-surge-flash { animation: stageSurgePulse 360ms ease-out; }
+  @media (prefers-reduced-motion: reduce) {
+    #split-panel.split-surge-flash, #stage.split-surge-flash { animation: none; }
+  }
   #split-panel .split-hud { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; font-size: 13px; color: #e2d5c0; }
   #split-speed.is-boost { color: #fbbf24; font-weight: 600; }
   #split-speed.is-surge, #split-status.is-surge { color: #f97316; font-weight: 600; }
@@ -140,6 +164,7 @@
     body.split-on #game-view { justify-content: flex-start; overflow-y: auto; padding: 4px 0 14px; box-sizing: border-box; }
     body.split-on #stage { order: 1; width: min(100vw, 380px); }
     body.split-on #split-panel { order: 2; position: static; transform: none; width: min(94vw, 340px); margin: 6px auto 0; }
+    body.split-on #split-panel.split-surge-flash { animation-name: splitSurgeShakeNarrow; }
     body.split-on #side { order: 3; }
     body.split-on #status { order: 4; }
     #split-canvas { max-height: 230px; width: auto; margin: 0 auto; }
@@ -210,7 +235,12 @@
       <div class="split-tabs" role="group" aria-label="Choose mini-game">
         <button id="split-tab-asteroids" type="button" aria-pressed="true" title="Mirror Shards (1)">Shards</button>
         <button id="split-tab-climber" type="button" aria-pressed="false" title="Glass Ascent (2)">Ascent</button>
+        <button id="split-tab-chimes" type="button" aria-pressed="false" title="Mirror Chimes (3)">Chimes</button>
       </div>
+    </div>
+    <div class="split-opts" role="group" aria-label="Split Gaze options">
+      <button id="split-sfx" type="button" aria-pressed="false" title="Toggle mini-game WebAudio sound effects (muted by default)">SFX off</button>
+      <button id="split-hard" type="button" aria-pressed="false" title="Hard mode: mirror stalls when idle, heavier Fog Surge, 1.5× score">Hard off</button>
     </div>
     <div class="split-hud">
       <span id="split-score">Score: 0</span>

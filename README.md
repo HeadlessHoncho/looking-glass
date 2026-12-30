@@ -48,12 +48,13 @@ The pictures and the compiled engine are in the download. (Note: `installer/buil
 
 Click **Split Gaze** to play a self-drawn canvas mini-game alongside the mirror while the picture rises from the fog (off by default):
 
-- **Mirror Shards** (`1`): an Asteroids-style shooter — rotate, thrust, and blast splitting shards.
-- **Glass Ascent** (`2`): a vertical tower climber — steer between solid, spring, and crumbling platforms as the shaft scrolls upward.
+- **Mirror Shards** (`1`): an Asteroids-style shooter — rotate, thrust, and blast splitting shards across progressive waves.
+- **Glass Ascent** (`2`): a vertical tower climber — steer between solid, spring, crumbling, and moving platforms as the shaft scrolls upward.
+- **Mirror Chimes** (`3`): a reflection-matching rhythm & memory game — listen/watch the stained-glass rune sequence and echo it back with keys, touch buttons, or direct canvas taps.
 
-Surviving and scoring in the mini-game speeds up the mirror reveal (up to 1.5×). Crashing or falling triggers a **Fog Surge** that pushes the reveal back 5%, briefly stalls it, and costs 60 points. Press **Reveal** (`R`) when you recognize the picture to score based on how early you guessed plus your mini-game points; local best scores are saved in your browser.
+Surviving and scoring in the mini-game speeds up the mirror reveal (up to 1.5×). Crashing, falling, or missing a chime triggers a **Fog Surge** with a brief crack flash & shake that pushes the reveal back 5%, stalls it for 2.2s, and costs 60 points. Optional **SFX** (self-synthesized WebAudio blips, muted by default) and **Hard** mode (mirror stalls if you stop playing, heavier Fog Surge, 1.5× score) live right in the Split Gaze header. Press **Reveal** (`R`) when you recognize the picture to lock in your combined score; per-game last and best scores are tracked separately and saved in your browser.
 
-While Split Gaze is on, **WASD** or **Arrow keys** and **Space** / **J** control the mini-game (touch buttons are provided on phones), **P** plays or pauses the round, **R** reveals, and **[** / **]** switch pictures.
+While Split Gaze is on, **WASD** or **Arrow keys** and **Space** / **J** control the mini-game (touch buttons are provided on phones), **1** / **2** / **3** switch mini-games, **P** plays or pauses the round, **R** reveals, and **[** / **]** switch pictures.
 
 ## Remove it
 
