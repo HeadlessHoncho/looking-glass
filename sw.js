@@ -26,9 +26,18 @@ const ASSETS = [
   "./importance/tapestry-1080.webp",
 ];
 
+// Documentation screenshots and animations are for the repository page only.
+// Leave them out of both the precache and the runtime cache.
+function isDocPath(url) {
+  const scope = new URL(self.registration.scope);
+  const rel = url.pathname.slice(scope.pathname.length);
+  return url.pathname.startsWith(scope.pathname) && (rel === "docs" || rel.startsWith("docs/"));
+}
+const PRECACHE = ASSETS.filter((asset) => !isDocPath(new URL(asset, self.registration.scope)));
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting())
   );
 });
 
@@ -76,5 +85,6 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  if (isDocPath(url)) return;
   event.respondWith(wantsFresh(event.request, url) ? networkFirst(event.request) : cacheFirst(event.request));
 });
