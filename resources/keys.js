@@ -393,7 +393,7 @@
       '<li><strong>Play</strong> starts the round. A hidden picture slowly rises out of the fog in the mirror. <strong>Stop</strong> pauses it.</li>' +
       '<li><strong>Reveal</strong> clears the fog and shows the answer on the tapestry. <strong>Next</strong> and <strong>Previous</strong> change pictures.</li>' +
       '<li><strong>Split Gaze</strong> adds a mini-game beside the mirror. Staying alive speeds up the reveal; dying sends the fog back.</li>' +
-      '<li><strong>More…</strong> holds Daily Mirror (one shared picture a day), Party Mode (teams buzz in), Fog Settings (including Fourier Epicycle reveal), sound, Share Deck, images, and credits.</li>' +
+      '<li><strong>More…</strong> holds Daily Mirror (one shared picture a day), Party Mode (teams buzz in), Fog Settings (including Fourier Epicycle reveal), sound, Share Deck, Manage images (toggle themed decks: Famous Paintings, Animals, Landmarks), and credits.</li>' +
       '<li>Press <strong>?</strong> any time for keyboard shortcuts.</li>' +
       '</ul>' +
       '<div class="howto-actions">' +

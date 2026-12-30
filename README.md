@@ -14,6 +14,8 @@ Looking Glass grew out of [Fourier Pictionary](https://github.com/HeadlessHoncho
 
 Press **Play** and watch. The picture takes about 40 seconds to come into full view. **Stop** pauses the round, **Step forward** and **Step back** move through it, and **Shuffle** changes the order. Once you know the answer, press **Reveal** to clear the fog. If the picture has an answer set, it appears on the tapestry below the mirror. Press **Next** or **Previous** to change pictures.
 
+Three built-in public-domain / CC0 themed decks (**Famous Paintings**, **Animals**, and **Landmarks**, 12 pictures each) live in `decks/` (`resources/decks.js`) and load lazily on demand. Toggle any themed deck on or off under **More… → Manage images**, and see `CREDITS.md` or the in-game `credits.html` page for full attribution.
+
 <img src="docs/media/reveal.gif" width="480" alt="Animation of The Great Wave rising out of the fog in the mirror">
 
 <sub>Sped-up animation. A normal round takes about 40 seconds.</sub>
