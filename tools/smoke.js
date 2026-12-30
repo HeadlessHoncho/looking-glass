@@ -25,6 +25,8 @@ const types = {
   ".jpg": "image/jpeg",
   ".webp": "image/webp",
   ".txt": "text/plain",
+  ".webmanifest": "application/manifest+json",
+  ".svg": "image/svg+xml",
 };
 
 function findChrome() {
@@ -41,7 +43,8 @@ function findChrome() {
 
 function serve() {
   const server = http.createServer((req, res) => {
-    const url = decodeURIComponent((req.url || "/").split("?")[0]);
+    let url = decodeURIComponent((req.url || "/").split("?")[0]);
+    if (url.startsWith("/looking-glass/")) url = url.slice("/looking-glass".length) || "/";
     const file = path.normalize(path.join(site, url === "/" ? "Play.html" : url));
     if (!file.startsWith(site)) {
       res.writeHead(403);
@@ -130,9 +133,22 @@ function serve() {
     await send("Log.enable");
     await send("Page.enable");
 
-    for (const mode of ["http", "file"]) {
+    await send("Page.addScriptToEvaluateOnNewDocument", {
+      source: "try { if (!sessionStorage.getItem('smoke-first-run')) localStorage.setItem('looking-glass-howto-seen', '1'); } catch (e) {}",
+    });
+    const key = async (k, code, vk) => {
+      const text = k.length === 1 ? k : undefined;
+      await send("Input.dispatchKeyEvent", { type: text ? "keyDown" : "rawKeyDown", key: k, code, windowsVirtualKeyCode: vk, text });
+      await send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code, windowsVirtualKeyCode: vk });
+      await sleep(150);
+    };
+    const encode = (payload) => "#deck=" + Buffer.from(JSON.stringify(payload)).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+    for (const mode of ["http", "file", "subpath"]) {
       logs = [];
-      const url = mode === "http" ? "http://127.0.0.1:" + httpPort + "/Play.html" : "file://" + site + "/Play.html";
+      const url = mode === "http" ? "http://127.0.0.1:" + httpPort + "/Play.html"
+        : mode === "subpath" ? "http://127.0.0.1:" + httpPort + "/looking-glass/Play.html"
+        : "file://" + site + "/Play.html";
       await send("Page.navigate", { url: "about:blank" });
       await sleep(150);
       await send("Page.navigate", { url });
@@ -197,7 +213,55 @@ function serve() {
       await sleep(2000);
       check(await ev("adding() && !document.getElementById('add-view').hidden") === true, mode + ": Add Images opens");
 
-      const errs = logs.filter((line) => !/added\.js|favicon/.test(line));
+
+      // Keyboard precedence: dialog > Split Gaze > Party > global.
+      await send("Page.navigate", { url: "about:blank" });
+      await sleep(150);
+      await send("Page.navigate", { url });
+      for (let i = 0; i < 120; i++) {
+        await sleep(100);
+        if (await ev("typeof glassReady === 'function' && glassReady() && !!current() && !!window.LookingGlassKeys") === true) break;
+      }
+      check(await ev("document.getElementById('lg-howto-backdrop') ? document.getElementById('lg-howto-backdrop').hidden : null") === true, mode + ": How to play stays closed after the first visit");
+      check(await ev("[...document.querySelectorAll('#side button, #side a')].map(e => e.id).join(',')") === "prev,play,stop,next,step-back,shuffle,reveal,step-forward,split-toggle,more-btn", mode + ": the button rail keeps only the play controls, Split Gaze, and More");
+      await ev("document.getElementById('settings-btn').click()");
+      await sleep(200);
+      await key(" ", "Space", 32);
+      check(await ev("!running && window.LookingGlassKeys.openDialogId() === 'lg-settings-backdrop'") === true, mode + ": Space does nothing while a dialog is open");
+      await key("Escape", "Escape", 27);
+      check(await ev("window.LookingGlassKeys.openDialogId() === null") === true, mode + ": Escape closes the dialog");
+
+      await ev("document.getElementById('split-toggle').click(); window.LookingGlassParty.toggle(); play()");
+      await sleep(300);
+      await key("2", "Digit2", 50);
+      check(await ev("window.splitGame.getState().mode === 'climber' && !document.querySelector('.party-team.is-buzzed') && running") === true, mode + ": in Split Gaze, 2 switches the mini-game and does not buzz a Party team");
+      await key("p", "KeyP", 80);
+      check(await ev("!running && window.LookingGlassParty.isActive()") === true, mode + ": in Split Gaze, P pauses the mirror and leaves Party Mode on");
+      await ev("document.getElementById('split-toggle').click(); window.LookingGlassParty.toggle()");
+      await sleep(200);
+
+      await ev("window.LookingGlassShare.open()");
+      await sleep(200);
+      await ev("(() => { const i = document.getElementById('share-title-input'); i.focus(); i.value = ''; })()");
+      await key("d", "KeyD", 68);
+      await key("p", "KeyP", 80);
+      check(await ev("document.getElementById('share-title-input').value === 'dp' && !window.LookingGlassDaily.isActive() && !window.LookingGlassParty.isActive()") === true, mode + ": typing in a text field fires no shortcuts");
+      await key("Escape", "Escape", 27);
+
+      // Shared decks with outside images wait for consent.
+      const deckHash = encode({ v: 1, t: "<b>Deck</b>", u: [["https://images.example.org/a.jpg", "<i>x</i>"], ["javascript:alert(1)", "y"], ["http://example.com/b.jpg", "z"]] });
+      await send("Page.navigate", { url: "about:blank" });
+      await sleep(150);
+      await send("Page.navigate", { url: url + deckHash });
+      await sleep(3500);
+      const gate = await ev("(() => { const g = document.getElementById('lg-deck-gate'); return g && !g.hidden ? g.innerText : ''; })()");
+      check(/made by someone else/.test(gate) && /images\.example\.org/.test(gate) && !/example\.com/.test(gate) && /<b>Deck<\/b>/.test(gate), mode + ": an outside shared deck asks first and lists its https hosts");
+      check(await ev("!window.LookingGlassShare.isActive() && deck.length === 56 && !document.querySelector('#lg-deck-gate b')") === true, mode + ": nothing loads before consent and the deck name is plain text");
+      await ev("document.querySelector('#lg-deck-gate [data-gate-cancel]').click()");
+      await sleep(300);
+      check(await ev("window.LookingGlassKeys.openDialogId() === null && !window.LookingGlassShare.isActive() && deck.length === 56") === true, mode + ": declining a shared deck keeps the normal deck");
+
+      const errs = logs.filter((line) => !/added\.js|favicon|icon\.svg|images\.example\.org/.test(line));
       check(errs.length === 0, mode + ": no unexpected errors" + (errs.length ? ": " + errs.join(" | ") : ""));
     }
     ws.close();

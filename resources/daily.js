@@ -461,6 +461,11 @@
       return;
     }
 
+    // A shared deck replaces the picture list, so leave it before showing today's picture.
+    if (window.LookingGlassShare && window.LookingGlassShare.isActive && window.LookingGlassShare.isActive()) {
+      window.LookingGlassShare.exitSharedDeck();
+    }
+
     restoreTemporaryAnswer();
     active = true;
     hintShown = false;
