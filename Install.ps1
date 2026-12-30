@@ -47,6 +47,9 @@ $names = @(
   "importance\tapestry-1080.webp"
 )
 
+# Documentation is not part of the installed game.
+$names = @($names | Where-Object { ($_ -replace '\\', '/') -notmatch '^(\./)?docs(/|$)' })
+
 # The mirror art may be PNG, WebP, or both. Copy whichever files are present,
 # and stop only if a piece of art is missing in both formats.
 $art = @("importance\mirror", "importance\mirror-frame", "importance\tapestry")
@@ -82,6 +85,16 @@ foreach ($piece in $art) {
   if (-not $found) {
     throw "Missing " + (Join-Path $sourceFull $piece) + ".png or .webp"
   }
+}
+
+if ($sourceFull -ne $destFull) {
+  # Documentation media and contributor docs are not installed, so link to GitHub.
+  $readmePath = Join-Path $destFull "README.md"
+  $readme = [IO.File]::ReadAllText($readmePath)
+  $raw = "https://raw.githubusercontent.com/HeadlessHoncho/looking-glass/main/docs/media/"
+  $readme = $readme.Replace("](docs/media/", "](" + $raw).Replace('src="docs/media/', 'src="' + $raw)
+  $readme = $readme.Replace("(CONTRIBUTING.md)", "(https://github.com/HeadlessHoncho/looking-glass/blob/main/CONTRIBUTING.md)")
+  [IO.File]::WriteAllText($readmePath, $readme, (New-Object Text.UTF8Encoding $false))
 }
 
 if (-not $NoShortcut) {

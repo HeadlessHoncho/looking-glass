@@ -23,6 +23,10 @@ function gamePool() {
 }
 
 function loadAdded() {
+  if (typeof location !== "undefined" && location.protocol !== "file:" &&
+      location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+    return Promise.resolve();
+  }
   return new Promise((resolve) => {
     const script = document.createElement("script");
     script.src = "resources/added.js";
