@@ -197,6 +197,7 @@
       <button id="split-toggle" type="button" aria-pressed="false" title="Split Gaze: play a mini-game while the picture clears">Split Gaze off</button>
     </div>
     <div id="corner">
+      <button id="daily-btn" type="button" title="Daily Mirror (D)">Daily</button>
       <button id="pictures" type="button" aria-expanded="false"><span class="when-closed">Manage images</span><span class="when-open" aria-hidden="true">Close images</span></button>
       <a id="add-images" href="Add.html">Add Images</a>
       <a id="credits" href="credits.html">Credits</a>
@@ -1313,6 +1314,7 @@ function reveal() {
     answerEl.classList.remove("strike");
     glassPaint();
     describe();
+    lgEmit("reveal", { revealed: false, entry });
     return;
   }
   halt();
@@ -1332,6 +1334,7 @@ function reveal() {
     void answerEl.offsetWidth;
     answerEl.classList.add("strike");
   }
+  lgEmit("reveal", { revealed: true, entry });
 }
 
 function blurAxis(src, width, height, horizontal) {
@@ -2264,6 +2267,7 @@ async function show(nextIndex) {
   else showDrawing(entry);
   if (mine !== job) return;
   describe();
+  lgEmit("show", { entry, index, poolIndex: deck[index] });
 }
 
 async function showMirror(entry, mine) {
@@ -2484,6 +2488,7 @@ function onGameKey(event) {
   else if (event.key === "ArrowDown") click("step-back");
   else if (event.key === "r" || event.key === "R") click("reveal");
   else if (event.key === "s" || event.key === "S") click("shuffle");
+  else if (event.key === "d" || event.key === "D") click("daily-btn");
   else if (event.key === "Escape" && galleryEl.classList.contains("open")) click("pictures");
 }
 
@@ -2790,6 +2795,7 @@ function startGame() {
   }
   setPlayEnabled(true);
   show(0);
+  lgEmit("start", {});
 }
 
 function bytesToBase64(bytes) {
@@ -3115,6 +3121,47 @@ window.addEventListener("hashchange", () => {
   if (!adding() && !started) startGame();
 });
 
+const lgListeners = {};
+function lgOn(event, fn) {
+  if (!lgListeners[event]) lgListeners[event] = [];
+  lgListeners[event].push(fn);
+}
+function lgEmit(event, payload) {
+  const list = lgListeners[event];
+  if (!list) return;
+  for (let i = 0; i < list.length; i += 1) {
+    try { list[i](payload); } catch (e) {}
+  }
+}
+window.LG_API = {
+  on: lgOn,
+  emit: lgEmit,
+  getPictures: () => pictures,
+  getDeck: () => deck,
+  getIndex: () => index,
+  getCurrent: () => current(),
+  getMode: () => mode,
+  isRunning: () => running,
+  isRevealed: () => revealed,
+  getGlassPercent: () => (typeof glassPercent === "number" ? glassPercent : 1),
+  play: () => play(),
+  stop: () => stop(),
+  reveal: () => reveal(),
+  showIndex: (i) => show(i),
+  showPoolIndex: (poolIdx) => {
+    const pos = deck.indexOf(poolIdx);
+    if (pos >= 0) {
+      show(pos);
+    } else if (pictures[poolIdx]) {
+      deck.unshift(poolIdx);
+      show(0);
+    }
+  },
+  rebuildDeck: (prefer) => rebuildDeck(prefer),
+  refreshGameKeepingPlace: () => refreshGameKeepingPlace(),
+  showAnswer: (entry) => showAnswer(entry),
+};
+
 loadAdded().then(async () => {
   loadOff();
   buildScenes();
@@ -3132,5 +3179,6 @@ loadAdded().then(async () => {
   warmThumbs();
 });
 </script>
+<script src="resources/daily.js"></script>
 </body>
 </html>
