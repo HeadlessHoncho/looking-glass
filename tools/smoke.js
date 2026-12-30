@@ -173,6 +173,15 @@ function serve() {
       await ev("document.getElementById('split-hard').click()");
       check(await ev("window.splitGame.getState().hard === true") === true, mode + ": Split Gaze Hard mode toggles on");
       await ev("document.getElementById('split-hard').click()");
+      await ev("window.splitGame.setMode('chimes')");
+      check(await ev("document.getElementById('split-touch-up').textContent === '↑ W' && document.getElementById('split-touch-left').textContent === '← A' && document.getElementById('split-touch-fire').textContent === '↓ S' && document.getElementById('split-touch-right').textContent === '→ D'") === true, mode + ": Mirror Chimes touch labels match the arrow and key hints");
+      await ev("document.getElementById('split-gauntlet').click()");
+      check(await ev("window.splitGame.getState().gauntlet === true") === true, mode + ": Split Gaze Gauntlet toggles on");
+      await ev("document.getElementById('split-gauntlet').click()");
+      await ev("document.getElementById('split-saboteur').click()");
+      check(await ev("window.splitGame.getState().saboteur === true") === true, mode + ": Split Gaze Saboteur toggles on");
+      await ev("document.getElementById('split-saboteur').click()");
+      check(await ev("document.querySelectorAll('#split-awards-list li').length === 8") === true, mode + ": Split Gaze lists 8 trophies");
       await ev("window.splitGame.setMode('asteroids')");
       await ev("document.getElementById('split-toggle').click()");
       await sleep(150);
