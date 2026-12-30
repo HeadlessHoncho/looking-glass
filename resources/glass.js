@@ -42,9 +42,413 @@ var GLASS_GRAD = [
   0, 1, 1, 0, -1, 1, 0, 1, -1, 0, -1, -1
 ];
 
+
+/* ---------------- WEBGL1 GPU FOG RENDERER (AUTOMATIC 2D FALLBACK) ---------------- */
+var glassGlCanvas = null;
+var glassGl = null;
+var glassGlLost = false;
+var glassGlForced2D = false;
+var glassGlFailed = false;
+var glassGlFogProg = null;
+var glassGlCompProg = null;
+var glassGlQuad = null;
+var glassGlFbo = null;
+var glassGlFogTex = null;
+var glassGlPermTex = null;
+var glassGlPicTex = null;
+var glassGlRankTex = null;
+var glassGlFogLocs = null;
+var glassGlCompLocs = null;
+var glassGlPermDirty = true;
+var glassGlPicDirty = true;
+var glassGlRankDirty = true;
+var glassGlObserver = null;
+
+function glassIsForced2D() {
+  try {
+    if (typeof location !== "undefined" && location.search) {
+      const params = new URLSearchParams(location.search);
+      const v = (params.get("fog") || "").toLowerCase();
+      if (v === "2d" || v === "cpu") return true;
+    }
+  } catch {}
+  return false;
+}
+
+function glassRendererInfo() {
+  const activeGl = !!(glassGl && !glassGlLost && !glassGlForced2D && !glassGlFailed && glassGlCanvas && glassGlCanvas.style.display !== "none");
+  let renderer = "canvas2d";
+  if (glassGl && !glassGlLost) {
+    try {
+      const dbg = glassGl.getExtension("WEBGL_debug_renderer_info");
+      renderer = dbg ? glassGl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : glassGl.getParameter(glassGl.RENDERER);
+    } catch {}
+  }
+  return {
+    backend: activeGl ? "webgl" : "2d",
+    webglAvailable: !!(glassGl && !glassGlLost && !glassGlFailed),
+    forced2d: glassGlForced2D,
+    lost: glassGlLost,
+    renderer: renderer,
+  };
+}
+
+var GLASS_QUAD_VS =
+  "attribute vec2 aPos;" +
+  "void main(){gl_Position=vec4(aPos,0.0,1.0);}";
+
+var GLASS_FOG_FS =
+  "precision highp float;" +
+  "uniform sampler2D uPerm;" +
+  "uniform float uGlassX,uGlassY,uTime,uDensityBase,uDensityRange;" +
+  "float perm(float i){return floor(texture2D(uPerm,vec2((mod(i,256.0)+0.5)/256.0,0.5)).r*255.0+0.5);}" +
+  "float fade(float t){return t*t*t*(t*(t*6.0-15.0)+10.0);}" +
+  "float gradDot(float h,float x,float y,float z){" +
+    "float idx=mod(h,12.0);" +
+    "float a=idx<8.0?x:y;" +
+    "float b=idx<4.0?y:z;" +
+    "float sa=mod(idx,2.0)<0.5?1.0:-1.0;" +
+    "float sb=mod(floor(idx*0.5),2.0)<0.5?1.0:-1.0;" +
+    "return sa*a+sb*b;" +
+  "}" +
+  "float noise(float x,float y,float z){" +
+    "float x0=floor(x),y0=floor(y),z0=floor(z);" +
+    "float xf=x-x0,yf=y-y0,zf=z-z0;" +
+    "float u=fade(xf),v=fade(yf),w=fade(zf);" +
+    "float xi=mod(x0,256.0),yi=mod(y0,256.0),zi=mod(z0,256.0);" +
+    "float p0=perm(zi),p1=perm(zi+1.0);" +
+    "float y00=perm(yi+p0),y10=perm(yi+1.0+p0),y01=perm(yi+p1),y11=perm(yi+1.0+p1);" +
+    "float n000=gradDot(perm(xi+y00),xf,yf,zf);" +
+    "float n100=gradDot(perm(xi+1.0+y00),xf-1.0,yf,zf);" +
+    "float n010=gradDot(perm(xi+y10),xf,yf-1.0,zf);" +
+    "float n110=gradDot(perm(xi+1.0+y10),xf-1.0,yf-1.0,zf);" +
+    "float n001=gradDot(perm(xi+y01),xf,yf,zf-1.0);" +
+    "float n101=gradDot(perm(xi+1.0+y01),xf-1.0,yf,zf-1.0);" +
+    "float n011=gradDot(perm(xi+y11),xf,yf-1.0,zf-1.0);" +
+    "float n111=gradDot(perm(xi+1.0+y11),xf-1.0,yf-1.0,zf-1.0);" +
+    "float nx00=mix(n000,n100,u),nx10=mix(n010,n110,u);" +
+    "float nx01=mix(n001,n101,u),nx11=mix(n011,n111,u);" +
+    "return mix(mix(nx00,nx10,v),mix(nx01,nx11,v),w);" +
+  "}" +
+  "void main(){" +
+    "float fx=gl_FragCoord.x-0.5;" +
+    "float fy=gl_FragCoord.y-0.5;" +
+    "float sx=fx*0.055+uGlassX;" +
+    "float sy=fy*0.055+uGlassY;" +
+    "float wx=noise(sx*0.55+2.2,sy*0.55,uTime*0.6);" +
+    "float wy=noise(sx*0.55,sy*0.55+5.5,uTime*0.6+3.0);" +
+    "float px=sx+wx*0.8,py=sy+wy*0.8;" +
+    "float n=noise(px,py,uTime*0.55)+noise(px*1.8+9.0,py*1.8,uTime*0.7)*0.28;" +
+    "float bloom=noise(sx*0.2+4.0,sy*0.2,uTime*0.35)*0.5+0.5;" +
+    "bloom=bloom*bloom*bloom;" +
+    "float light=clamp(n*0.48+0.46+bloom*0.28,0.0,1.0);" +
+    "float gray=clamp(uDensityBase-light*uDensityRange,0.0,255.0)/255.0;" +
+    "gl_FragColor=vec4(gray,gray,gray,1.0);" +
+  "}";
+
+var GLASS_COMP_FS =
+  "precision highp float;" +
+  "uniform sampler2D uFog,uPic,uRank;" +
+  "uniform float uOutH,uFogW,uFogH,uPicW,uPicH,uCover,uCoverX,uCoverY;" +
+  "uniform float uElite,uTail,uPrevElite,uPrevTail,uFadeNum,uKeepFog,uFadeCount,uArrivedFull;" +
+  "void main(){" +
+    "float px=gl_FragCoord.x-0.5;" +
+    "float py=uOutH-gl_FragCoord.y-0.5;" +
+    "float sx=floor((px-uCoverX)/uCover);" +
+    "float sy=floor((py-uCoverY)/uCover);" +
+    "bool inBounds=sx>=0.0&&sx<uPicW&&sy>=0.0&&sy<uPicH;" +
+    "vec2 picUv=vec2((sx+0.5)/uPicW,(sy+0.5)/uPicH);" +
+    "vec4 rk=inBounds?texture2D(uRank,picUv):vec4(1.0);" +
+    "float rank=floor(rk.r*255.0+0.5)+floor(rk.g*255.0+0.5)*256.0+floor(rk.b*255.0+0.5)*65536.0;" +
+    "bool arrived=inBounds&&(rank<uElite||rank>=uTail);" +
+    "bool held=inBounds&&(rank<uPrevElite||rank>=uPrevTail);" +
+    "vec3 rgb;" +
+    "if(held||(arrived&&uArrivedFull>0.5)){" +
+      "rgb=texture2D(uPic,picUv).rgb;" +
+    "}else{" +
+      "vec2 fogUv=vec2((min(px*0.25,uFogW-1.0)+0.5)/uFogW,(min(py*0.25,uFogH-1.0)+0.5)/uFogH);" +
+      "float fr=texture2D(uFog,fogUv).r;" +
+      "if(arrived){" +
+        "vec3 pic=texture2D(uPic,picUv).rgb;" +
+        "rgb=(pic*uFadeNum+vec3(fr)*uKeepFog)/uFadeCount;" +
+      "}else{" +
+        "rgb=vec3(fr);" +
+      "}" +
+    "}" +
+    "gl_FragColor=vec4(rgb,1.0);" +
+  "}";
+
+function glassGlCompile(gl, type, src) {
+  const sh = gl.createShader(type);
+  gl.shaderSource(sh, src);
+  gl.compileShader(sh);
+  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+    gl.deleteShader(sh);
+    return null;
+  }
+  return sh;
+}
+
+function glassGlLink(gl, vsSrc, fsSrc) {
+  const vs = glassGlCompile(gl, gl.VERTEX_SHADER, vsSrc);
+  const fs = glassGlCompile(gl, gl.FRAGMENT_SHADER, fsSrc);
+  if (!vs || !fs) return null;
+  const prog = gl.createProgram();
+  gl.attachShader(prog, vs);
+  gl.attachShader(prog, fs);
+  gl.linkProgram(prog);
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    gl.deleteProgram(prog);
+    return null;
+  }
+  return prog;
+}
+
+function glassGlMakeTex(gl, filter, wrap) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+  return tex;
+}
+
+function glassGlSetupResources(gl) {
+  glassGlFogProg = glassGlLink(gl, GLASS_QUAD_VS, GLASS_FOG_FS);
+  glassGlCompProg = glassGlLink(gl, GLASS_QUAD_VS, GLASS_COMP_FS);
+  if (!glassGlFogProg || !glassGlCompProg) return false;
+
+  glassGlQuad = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, glassGlQuad);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+
+  glassFogW = Math.max(2, Math.ceil(GLASS_W / GLASS_SCALE));
+  glassFogH = Math.max(2, Math.ceil(GLASS_H / GLASS_SCALE));
+  glassGlFogTex = glassGlMakeTex(gl, gl.LINEAR, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, glassFogW, glassFogH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+
+  glassGlFbo = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, glassGlFbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, glassGlFogTex, 0);
+  const fboOk = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  if (!fboOk) return false;
+
+  glassGlPermTex = glassGlMakeTex(gl, gl.NEAREST, gl.REPEAT);
+  glassGlPicTex = glassGlMakeTex(gl, gl.NEAREST, gl.CLAMP_TO_EDGE);
+  glassGlRankTex = glassGlMakeTex(gl, gl.NEAREST, gl.CLAMP_TO_EDGE);
+
+  glassGlFogLocs = {
+    aPos: gl.getAttribLocation(glassGlFogProg, "aPos"),
+    uPerm: gl.getUniformLocation(glassGlFogProg, "uPerm"),
+    uGlassX: gl.getUniformLocation(glassGlFogProg, "uGlassX"),
+    uGlassY: gl.getUniformLocation(glassGlFogProg, "uGlassY"),
+    uTime: gl.getUniformLocation(glassGlFogProg, "uTime"),
+    uDensityBase: gl.getUniformLocation(glassGlFogProg, "uDensityBase"),
+    uDensityRange: gl.getUniformLocation(glassGlFogProg, "uDensityRange"),
+  };
+  glassGlCompLocs = {
+    aPos: gl.getAttribLocation(glassGlCompProg, "aPos"),
+    uFog: gl.getUniformLocation(glassGlCompProg, "uFog"),
+    uPic: gl.getUniformLocation(glassGlCompProg, "uPic"),
+    uRank: gl.getUniformLocation(glassGlCompProg, "uRank"),
+    uOutH: gl.getUniformLocation(glassGlCompProg, "uOutH"),
+    uFogW: gl.getUniformLocation(glassGlCompProg, "uFogW"),
+    uFogH: gl.getUniformLocation(glassGlCompProg, "uFogH"),
+    uPicW: gl.getUniformLocation(glassGlCompProg, "uPicW"),
+    uPicH: gl.getUniformLocation(glassGlCompProg, "uPicH"),
+    uCover: gl.getUniformLocation(glassGlCompProg, "uCover"),
+    uCoverX: gl.getUniformLocation(glassGlCompProg, "uCoverX"),
+    uCoverY: gl.getUniformLocation(glassGlCompProg, "uCoverY"),
+    uElite: gl.getUniformLocation(glassGlCompProg, "uElite"),
+    uTail: gl.getUniformLocation(glassGlCompProg, "uTail"),
+    uPrevElite: gl.getUniformLocation(glassGlCompProg, "uPrevElite"),
+    uPrevTail: gl.getUniformLocation(glassGlCompProg, "uPrevTail"),
+    uFadeNum: gl.getUniformLocation(glassGlCompProg, "uFadeNum"),
+    uKeepFog: gl.getUniformLocation(glassGlCompProg, "uKeepFog"),
+    uFadeCount: gl.getUniformLocation(glassGlCompProg, "uFadeCount"),
+    uArrivedFull: gl.getUniformLocation(glassGlCompProg, "uArrivedFull"),
+  };
+
+  glassGlPermDirty = true;
+  glassGlPicDirty = true;
+  glassGlRankDirty = true;
+  return true;
+}
+
+function glassGlHide() {
+  if (glassGlCanvas) glassGlCanvas.style.display = "none";
+}
+
+function glassGlInit(canvas) {
+  glassGlForced2D = glassIsForced2D();
+  if (glassGlForced2D || !canvas || !canvas.parentNode || typeof document === "undefined") return;
+  if (!glassGlCanvas) {
+    glassGlCanvas = document.createElement("canvas");
+    glassGlCanvas.id = "board-gl";
+    glassGlCanvas.width = GLASS_W;
+    glassGlCanvas.height = GLASS_H;
+    glassGlCanvas.setAttribute("aria-hidden", "true");
+    glassGlCanvas.style.cssText =
+      "position:absolute;z-index:0;left:29.7991%;top:29.6627%;width:40.2902%;height:40.9722%;pointer-events:none;background:#050505;display:none;";
+    canvas.parentNode.insertBefore(glassGlCanvas, canvas.nextSibling);
+
+    glassGlCanvas.addEventListener("webglcontextlost", function (e) {
+      e.preventDefault();
+      glassGlLost = true;
+      glassGlHide();
+      if (glassPixels && glassImage) glassPaint2D();
+    });
+    glassGlCanvas.addEventListener("webglcontextrestored", function () {
+      glassGlLost = false;
+      if (glassGl && glassGlSetupResources(glassGl)) {
+        if (glassPixels) glassPaint();
+      } else {
+        glassGlFailed = true;
+        glassGlHide();
+      }
+    });
+
+    if (typeof MutationObserver !== "undefined" && !glassGlObserver) {
+      glassGlObserver = new MutationObserver(function () {
+        if (canvas.classList.contains("pieces") || canvas.width !== GLASS_W || canvas.height !== GLASS_H) {
+          glassGlHide();
+        }
+      });
+      glassGlObserver.observe(canvas, { attributes: true, attributeFilter: ["class", "width", "height"] });
+    }
+  }
+  try {
+    const opts = { alpha: false, depth: false, stencil: false, antialias: false, preserveDrawingBuffer: false, powerPreference: "high-performance" };
+    glassGl = glassGlCanvas.getContext("webgl", opts) || glassGlCanvas.getContext("experimental-webgl", opts);
+  } catch {
+    glassGl = null;
+  }
+  if (!glassGl || !glassGlSetupResources(glassGl)) {
+    glassGlFailed = true;
+    glassGlHide();
+  }
+}
+
+function glassGlSyncTextures(gl) {
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  if (glassGlPermDirty) {
+    gl.bindTexture(gl.TEXTURE_2D, glassGlPermTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 256, 1, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, glassPerm.subarray(0, 256));
+    glassGlPermDirty = false;
+  }
+  if (glassGlPicDirty && glassPixels && glassW && glassH) {
+    gl.bindTexture(gl.TEXTURE_2D, glassGlPicTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, glassW, glassH, 0, gl.RGBA, gl.UNSIGNED_BYTE, glassPixels);
+    glassGlPicDirty = false;
+  }
+  if (glassGlRankDirty && glassRank && glassW && glassH) {
+    const n = glassW * glassH;
+    const packed = new Uint8Array(n * 4);
+    for (let i = 0; i < n; i += 1) {
+      const r = glassRank[i];
+      const o = i * 4;
+      packed[o] = r & 255;
+      packed[o + 1] = (r >>> 8) & 255;
+      packed[o + 2] = (r >>> 16) & 255;
+      packed[o + 3] = 255;
+    }
+    gl.bindTexture(gl.TEXTURE_2D, glassGlRankTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, glassW, glassH, 0, gl.RGBA, gl.UNSIGNED_BYTE, packed);
+    glassGlRankDirty = false;
+  }
+}
+
+function glassPaintWebGL() {
+  const gl = glassGl;
+  if (!gl || glassGlLost || glassGlFailed || glassGlForced2D || !glassPixels) return false;
+  if (gl.isContextLost()) {
+    glassGlLost = true;
+    glassGlHide();
+    return false;
+  }
+  if (glassGlCanvas.width !== GLASS_W || glassGlCanvas.height !== GLASS_H) {
+    glassGlCanvas.width = GLASS_W;
+    glassGlCanvas.height = GLASS_H;
+  }
+  glassGlSyncTextures(gl);
+
+  const densBase = glassOptions.density === "light" ? 138 : glassOptions.density === "deep" ? 62 : 107;
+  const densRange = glassOptions.density === "light" ? 86 : glassOptions.density === "deep" ? 56 : 88;
+
+  // Pass 1: 280x161 fog FBO
+  gl.bindFramebuffer(gl.FRAMEBUFFER, glassGlFbo);
+  gl.viewport(0, 0, glassFogW, glassFogH);
+  gl.useProgram(glassGlFogProg);
+  gl.bindBuffer(gl.ARRAY_BUFFER, glassGlQuad);
+  gl.enableVertexAttribArray(glassGlFogLocs.aPos);
+  gl.vertexAttribPointer(glassGlFogLocs.aPos, 2, gl.FLOAT, false, 0, 0);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, glassGlPermTex);
+  gl.uniform1i(glassGlFogLocs.uPerm, 0);
+  gl.uniform1f(glassGlFogLocs.uGlassX, glassX);
+  gl.uniform1f(glassGlFogLocs.uGlassY, glassY);
+  gl.uniform1f(glassGlFogLocs.uTime, glassTime);
+  gl.uniform1f(glassGlFogLocs.uDensityBase, densBase);
+  gl.uniform1f(glassGlFogLocs.uDensityRange, densRange);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+  // Pass 2: 1120x641 importance-ordered reveal composite
+  const n = glassW * glassH;
+  const linear = glassOptions.order !== "classic";
+  const prev = glassPercent - 1;
+  const elite = linear ? glassBands[glassPercent] : glassBands[Math.min(glassPercent, 7)];
+  const tail = linear ? n : (glassPercent > 7 ? glassBands[107 - glassPercent] : n);
+  const prevElite = linear ? glassBands[prev] : glassBands[Math.min(prev, 7)];
+  const prevTail = linear ? n : (prev > 7 ? glassBands[107 - prev] : n);
+  const fadeNum = glassFade + 1;
+  const keepFog = GLASS_FADE_COUNT - fadeNum;
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, GLASS_W, GLASS_H);
+  gl.useProgram(glassGlCompProg);
+  gl.enableVertexAttribArray(glassGlCompLocs.aPos);
+  gl.vertexAttribPointer(glassGlCompLocs.aPos, 2, gl.FLOAT, false, 0, 0);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, glassGlFogTex);
+  gl.uniform1i(glassGlCompLocs.uFog, 0);
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, glassGlPicTex);
+  gl.uniform1i(glassGlCompLocs.uPic, 1);
+  gl.activeTexture(gl.TEXTURE2);
+  gl.bindTexture(gl.TEXTURE_2D, glassGlRankTex);
+  gl.uniform1i(glassGlCompLocs.uRank, 2);
+
+  gl.uniform1f(glassGlCompLocs.uOutH, GLASS_H);
+  gl.uniform1f(glassGlCompLocs.uFogW, glassFogW);
+  gl.uniform1f(glassGlCompLocs.uFogH, glassFogH);
+  gl.uniform1f(glassGlCompLocs.uPicW, glassW);
+  gl.uniform1f(glassGlCompLocs.uPicH, glassH);
+  gl.uniform1f(glassGlCompLocs.uCover, glassCover);
+  gl.uniform1f(glassGlCompLocs.uCoverX, glassCoverX);
+  gl.uniform1f(glassGlCompLocs.uCoverY, glassCoverY);
+  gl.uniform1f(glassGlCompLocs.uElite, elite);
+  gl.uniform1f(glassGlCompLocs.uTail, tail);
+  gl.uniform1f(glassGlCompLocs.uPrevElite, prevElite);
+  gl.uniform1f(glassGlCompLocs.uPrevTail, prevTail);
+  gl.uniform1f(glassGlCompLocs.uFadeNum, fadeNum);
+  gl.uniform1f(glassGlCompLocs.uKeepFog, keepFog);
+  gl.uniform1f(glassGlCompLocs.uFadeCount, GLASS_FADE_COUNT);
+  gl.uniform1f(glassGlCompLocs.uArrivedFull, fadeNum === GLASS_FADE_COUNT ? 1.0 : 0.0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+  if (glassGlCanvas.style.display === "none") glassGlCanvas.style.display = "";
+  return true;
+}
+
 function glassBind(canvas, context) {
   glassCanvas = canvas;
   glassCtx = context;
+  glassGlInit(canvas);
 }
 
 function glassReady() {
@@ -143,6 +547,7 @@ function glassSeed(seed) {
     source[j] = swap;
   }
   for (let i = 0; i < 512; i += 1) glassPerm[i] = source[i & 255];
+  glassGlPermDirty = true;
 }
 
 function glassHash(text) {
@@ -361,6 +766,9 @@ function glassPrepare(bytes, width, height, seedText) {
   glassCanvas.height = GLASS_H;
   glassImage = glassCtx.createImageData(GLASS_W, GLASS_H);
   glassFog = null;
+  glassGlPicDirty = true;
+  glassGlRankDirty = true;
+  glassGlPermDirty = true;
 }
 
 function glassApplyOrder() {
@@ -424,7 +832,7 @@ function glassSetOptions(opts) {
     if (glassOptions.order !== opts.order) orderChanged = true;
     glassOptions.order = opts.order;
   }
-  if (orderChanged && glassBaseRank) glassApplyOrder();
+  if (orderChanged && glassBaseRank) { glassApplyOrder(); glassGlRankDirty = true; }
   if (glassPixels && glassImage) glassPaint();
 }
 
@@ -433,6 +841,12 @@ function glassGetOptions() {
 }
 
 function glassPaint() {
+  if (!glassPixels || !glassImage) return;
+  if (glassPaintWebGL()) return;
+  glassPaint2D();
+}
+
+function glassPaint2D() {
   if (!glassPixels || !glassImage) return;
   if (!glassMapX) glassBuildTables();
   glassFillFog();
@@ -493,6 +907,7 @@ function glassPaint() {
 }
 
 function glassShowClear() {
+  glassGlHide();
   if (!glassPixels || !glassCanvas) return;
   glassCanvas.width = GLASS_W;
   glassCanvas.height = GLASS_H;
