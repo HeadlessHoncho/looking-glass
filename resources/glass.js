@@ -31,6 +31,10 @@ var glassCover = 1;
 var glassCoverX = 0;
 var glassCoverY = 0;
 var glassAutoscale = false;
+var glassBaseRank = null;
+var glassLastSeed = 1;
+var glassOptions = { speed: "normal", density: "classic", order: "classic" };
+var GLASS_SPEED_MS = { slow: 60000, normal: 40000, fast: 20000, blitz: 10000 };
 var glassPerm = new Uint8Array(512);
 var GLASS_GRAD = [
   1, 1, 0, -1, 1, 0, 1, -1, 0, -1, -1, 0,
@@ -218,7 +222,7 @@ function glassFillFog() {
       let light = n * 0.48 + 0.46 + bloom * 0.28;
       if (light < 0) light = 0;
       if (light > 1) light = 1;
-      const gray = 107 - light * 88;
+      const gray = glassOptions.density === "light" ? (138 - light * 86) : glassOptions.density === "deep" ? (62 - light * 56) : (107 - light * 88);
       const o = y * glassFogW + x;
       glassFog[o] = gray;
     }
@@ -336,8 +340,10 @@ function glassPrepare(bytes, width, height, seedText) {
   const order = new Uint32Array(n);
   for (let i = 0; i < n; i += 1) order[i] = i;
   order.sort((a, b) => score[b] - score[a] || a - b);
-  glassRank = new Uint32Array(n);
-  for (let rank = 0; rank < n; rank += 1) glassRank[order[rank]] = rank;
+  glassBaseRank = new Uint32Array(n);
+  for (let rank = 0; rank < n; rank += 1) glassBaseRank[order[rank]] = rank;
+  glassLastSeed = glassHash(seedText);
+  glassApplyOrder();
   glassBands = new Uint32Array(101);
   for (let band = 0; band <= 100; band += 1) glassBands[band] = Math.round(n * band / 100);
   glassPixels = bytes;
@@ -357,16 +363,86 @@ function glassPrepare(bytes, width, height, seedText) {
   glassFog = null;
 }
 
+function glassApplyOrder() {
+  if (!glassBaseRank || !glassW || !glassH) return;
+  const n = glassW * glassH;
+  const mode = glassOptions.order;
+  if (mode === "classic") {
+    glassRank = glassBaseRank;
+    return;
+  }
+  if (mode === "reverse") {
+    glassRank = new Uint32Array(n);
+    for (let i = 0; i < n; i += 1) glassRank[i] = (n - 1) - glassBaseRank[i];
+    return;
+  }
+  if (mode === "center") {
+    const cx = (glassW - 1) * 0.5;
+    const cy = (glassH - 1) * 0.5;
+    const dist = new Float32Array(n);
+    const idx = new Uint32Array(n);
+    for (let y = 0, i = 0; y < glassH; y += 1) {
+      const dy = (y - cy) / Math.max(1, cy);
+      for (let x = 0; x < glassW; x += 1, i += 1) {
+        const dx = (x - cx) / Math.max(1, cx);
+        dist[i] = dx * dx + dy * dy;
+        idx[i] = i;
+      }
+    }
+    idx.sort((a, b) => dist[a] - dist[b] || a - b);
+    glassRank = new Uint32Array(n);
+    for (let r = 0; r < n; r += 1) glassRank[idx[r]] = r;
+    return;
+  }
+  // scatter: deterministic seeded Fisher-Yates rank permutation
+  const perm = new Uint32Array(n);
+  for (let i = 0; i < n; i += 1) perm[i] = i;
+  let s = (glassLastSeed >>> 0) || 1;
+  for (let i = n - 1; i > 0; i -= 1) {
+    s ^= s << 13;
+    s ^= s >>> 17;
+    s ^= s << 5;
+    const j = (s >>> 0) % (i + 1);
+    const tmp = perm[i];
+    perm[i] = perm[j];
+    perm[j] = tmp;
+  }
+  glassRank = perm;
+}
+
+function glassSetOptions(opts) {
+  if (!opts || typeof opts !== "object") return;
+  let orderChanged = false;
+  if (opts.speed && GLASS_SPEED_MS[opts.speed]) {
+    glassOptions.speed = opts.speed;
+    GLASS_DRAW_MS = GLASS_SPEED_MS[opts.speed] / (99 * GLASS_FADE_COUNT);
+  }
+  if (opts.density === "light" || opts.density === "classic" || opts.density === "deep") {
+    glassOptions.density = opts.density;
+  }
+  if (opts.order === "classic" || opts.order === "reverse" || opts.order === "center" || opts.order === "scatter") {
+    if (glassOptions.order !== opts.order) orderChanged = true;
+    glassOptions.order = opts.order;
+  }
+  if (orderChanged && glassBaseRank) glassApplyOrder();
+  if (glassPixels && glassImage) glassPaint();
+}
+
+function glassGetOptions() {
+  return { speed: glassOptions.speed, density: glassOptions.density, order: glassOptions.order };
+}
+
 function glassPaint() {
   if (!glassPixels || !glassImage) return;
   if (!glassMapX) glassBuildTables();
   glassFillFog();
   const n = glassW * glassH;
-  const elite = glassBands[Math.min(glassPercent, 7)];
-  const tail = glassPercent > 7 ? glassBands[107 - glassPercent] : n;
+  const linear = glassOptions.order !== "classic";
   const prev = glassPercent - 1;
-  const prevElite = glassBands[Math.min(prev, 7)];
-  const prevTail = prev > 7 ? glassBands[107 - prev] : n;
+  const elite = linear ? glassBands[glassPercent] : glassBands[Math.min(glassPercent, 7)];
+  const tail = linear ? n : (glassPercent > 7 ? glassBands[107 - glassPercent] : n);
+  const prevElite = linear ? glassBands[prev] : glassBands[Math.min(prev, 7)];
+  const prevTail = linear ? n : (prev > 7 ? glassBands[107 - prev] : n);
   const fadeNum = glassFade + 1;
   const keepFog = GLASS_FADE_COUNT - fadeNum;
   const arrivedFull = fadeNum === GLASS_FADE_COUNT;
