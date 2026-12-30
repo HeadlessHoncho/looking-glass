@@ -29,6 +29,7 @@
     { id: "lg-deck-gate", close: function () { clickIn("lg-deck-gate", "[data-gate-cancel]"); } },
     { id: "lg-help-backdrop", close: function () { clickIn("lg-help-backdrop", "#lg-help-close"); } },
     { id: "lg-settings-backdrop", close: function () { clickIn("lg-settings-backdrop", "#lg-set-done"); } },
+    { id: "draw-modal-backdrop", close: function () { if (window.LookingGlassDraw) window.LookingGlassDraw.close(); } },
     { id: "share-modal-backdrop", close: function () { if (window.LookingGlassShare) window.LookingGlassShare.close(); } },
     { id: "daily-modal-backdrop", close: function () { clickIn("daily-modal-backdrop", "#daily-close-btn"); if (visible(document.getElementById("daily-modal-backdrop"))) clickBackdrop("daily-modal-backdrop"); } },
     { id: "party-finish-backdrop", close: function () { clickIn("party-finish-backdrop", "#party-finish-close"); } },
@@ -298,7 +299,7 @@
     title.textContent = "More";
     menuEl.appendChild(title);
 
-    const order = ["daily-btn", "party-btn", "settings-btn", "sound-btn", "autoscale", "graphics", "share-deck-btn", "pictures", "add-images", "credits"];
+    const order = ["daily-btn", "party-btn", "settings-btn", "sound-btn", "autoscale", "graphics", "draw-mirror-btn", "share-deck-btn", "pictures", "add-images", "credits"];
     order.forEach(function (id) {
       const el = document.getElementById(id);
       if (el) menuEl.appendChild(el);
