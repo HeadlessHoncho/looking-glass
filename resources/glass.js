@@ -33,7 +33,7 @@ var glassCoverY = 0;
 var glassAutoscale = false;
 var glassBaseRank = null;
 var glassLastSeed = 1;
-var glassOptions = { speed: "normal", density: "classic", order: "classic" };
+var glassOptions = { speed: "normal", density: "classic", order: "classic", style: "fog" };
 var GLASS_SPEED_MS = { slow: 60000, normal: 40000, fast: 20000, blitz: 10000 };
 var glassPerm = new Uint8Array(512);
 var GLASS_GRAD = [
@@ -400,9 +400,10 @@ function glassPaintWebGL() {
   // Pass 2: 1120x641 importance-ordered reveal composite
   const n = glassW * glassH;
   const linear = glassOptions.order !== "classic";
-  const prev = glassPercent - 1;
-  const elite = linear ? glassBands[glassPercent] : glassBands[Math.min(glassPercent, 7)];
-  const tail = linear ? n : (glassPercent > 7 ? glassBands[107 - glassPercent] : n);
+  const visPct = glassOptions.style === "fog" ? glassPercent : Math.max(1, Math.round(glassPercent * 0.22));
+  const prev = visPct - 1;
+  const elite = linear ? glassBands[visPct] : glassBands[Math.min(visPct, 7)];
+  const tail = linear ? n : (visPct > 7 ? glassBands[107 - visPct] : n);
   const prevElite = linear ? glassBands[prev] : glassBands[Math.min(prev, 7)];
   const prevTail = linear ? n : (prev > 7 ? glassBands[107 - prev] : n);
   const fadeNum = glassFade + 1;
@@ -832,18 +833,26 @@ function glassSetOptions(opts) {
     if (glassOptions.order !== opts.order) orderChanged = true;
     glassOptions.order = opts.order;
   }
+  if (opts.style === "fog" || opts.style === "epicycle" || opts.style === "epicycle-lite") {
+    glassOptions.style = opts.style;
+    if (typeof window !== "undefined" && window.LookingGlassEpicycle) {
+      window.LookingGlassEpicycle.setStyle(glassOptions.style);
+    }
+  }
   if (orderChanged && glassBaseRank) { glassApplyOrder(); glassGlRankDirty = true; }
   if (glassPixels && glassImage) glassPaint();
 }
 
 function glassGetOptions() {
-  return { speed: glassOptions.speed, density: glassOptions.density, order: glassOptions.order };
+  return { speed: glassOptions.speed, density: glassOptions.density, order: glassOptions.order, style: glassOptions.style };
 }
 
 function glassPaint() {
   if (!glassPixels || !glassImage) return;
-  if (glassPaintWebGL()) return;
-  glassPaint2D();
+  if (!glassPaintWebGL()) glassPaint2D();
+  if (typeof window !== "undefined" && window.LookingGlassEpicycle) {
+    window.LookingGlassEpicycle.onGlassPaint();
+  }
 }
 
 function glassPaint2D() {
@@ -852,9 +861,10 @@ function glassPaint2D() {
   glassFillFog();
   const n = glassW * glassH;
   const linear = glassOptions.order !== "classic";
-  const prev = glassPercent - 1;
-  const elite = linear ? glassBands[glassPercent] : glassBands[Math.min(glassPercent, 7)];
-  const tail = linear ? n : (glassPercent > 7 ? glassBands[107 - glassPercent] : n);
+  const visPct = glassOptions.style === "fog" ? glassPercent : Math.max(1, Math.round(glassPercent * 0.22));
+  const prev = visPct - 1;
+  const elite = linear ? glassBands[visPct] : glassBands[Math.min(visPct, 7)];
+  const tail = linear ? n : (visPct > 7 ? glassBands[107 - visPct] : n);
   const prevElite = linear ? glassBands[prev] : glassBands[Math.min(prev, 7)];
   const prevTail = linear ? n : (prev > 7 ? glassBands[107 - prev] : n);
   const fadeNum = glassFade + 1;
@@ -908,6 +918,9 @@ function glassPaint2D() {
 
 function glassShowClear() {
   glassGlHide();
+  if (typeof window !== "undefined" && window.LookingGlassEpicycle) {
+    window.LookingGlassEpicycle.onGlassClear();
+  }
   if (!glassPixels || !glassCanvas) return;
   glassCanvas.width = GLASS_W;
   glassCanvas.height = GLASS_H;

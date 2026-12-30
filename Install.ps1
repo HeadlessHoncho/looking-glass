@@ -31,6 +31,7 @@ $names = @(
   "resources\split.js",
   "resources\daily.js",
   "resources\audio.js",
+  "resources\epicycle.js",
   "resources\settings.js",
   "resources\party.js",
   "resources\share.js",

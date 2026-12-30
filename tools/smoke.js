@@ -214,6 +214,22 @@ function serve() {
       check(await ev("adding() && !document.getElementById('add-view').hidden") === true, mode + ": Add Images opens");
 
 
+
+      // Epicycle reveal mode (Standard and Light)
+      await ev("window.LookingGlassSettings.set({ style: 'epicycle' })");
+      await sleep(250);
+      check(await ev("window.LookingGlassEpicycle && window.LookingGlassEpicycle.getDebugInfo().active === true && window.LookingGlassEpicycle.getDebugInfo().hasModel === true && window.LookingGlassEpicycle.getDebugInfo().visible === true && window.LookingGlassEpicycle.getDebugInfo().terms > 20") === true, mode + ": Epicycle mode builds DFT model and renders overlay");
+      await ev("window.LookingGlassSettings.set({ style: 'epicycle-lite' })");
+      await sleep(200);
+      check(await ev("window.LookingGlassEpicycle.getDebugInfo().style === 'epicycle-lite' && window.LookingGlassEpicycle.getDebugInfo().terms <= 32") === true, mode + ": Epicycle Light mode uses lower-detail fallback");
+      await ev("reveal()");
+      await sleep(150);
+      check(await ev("window.LookingGlassEpicycle.getDebugInfo().visible === false") === true, mode + ": Reveal hides the epicycle overlay");
+      await ev("reveal()");
+      await ev("window.LookingGlassSettings.set({ style: 'fog' })");
+      await sleep(150);
+      check(await ev("window.LookingGlassEpicycle.getDebugInfo().active === false && window.LookingGlassEpicycle.getDebugInfo().visible === false") === true, mode + ": switching back to Classic Fog disables epicycles");
+
       // Keyboard precedence: dialog > Split Gaze > Party > global.
       await send("Page.navigate", { url: "about:blank" });
       await sleep(150);

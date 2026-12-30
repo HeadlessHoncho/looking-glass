@@ -67,6 +67,8 @@ Difficulty ramps over time or height: Mirror Shards rocks start slow and speed u
 
 Delete the folder you extracted or cloned. If you installed an older release with the setup program, click the Start button, type Uninstall Fourier, and click Uninstall Fourier Pictionary. That removes the Start menu shortcuts and the installed copy.
 
+The game plays in the mirror. Under **More… → Fog Settings**, you can also switch the Reveal Style to **Epicycles** (or **Epicycles (Light)** for slower devices): rotating Fourier circles trace the picture's outline in a glowing ghost line while the fog thins slowly behind it.
+
 The game plays in the mirror. Play walks the picture out of the fog, about forty seconds, then holds. Step back and Step forward land on the next fully clear step. Step back stays dim on the first step, and Step forward stays dim when the picture is whole. Reveal shows the picture with the fog gone, and shows the answer when one is set. Click it again to put the fog back. The game never shows a file name.
 
 Pictures can be turned on or off from Manage images. Previous and Next move through the ones that are on, and wrap around. They are dim when only one picture is on. Play starts the round. While it is running, that button says Playing, and clicking it again pauses. When the picture is whole, it says Replay, and the next click starts again from the beginning. Stop pauses, and it is dim when the round is not running. Shuffle reorders the pictures that are on, and it is dim when only one is on. The space bar starts the round and pauses it, the same as Play and Stop. It does not press whichever button was clicked last. Space is left alone while typing.

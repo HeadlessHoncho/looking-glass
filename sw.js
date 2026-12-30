@@ -2,7 +2,7 @@
    Pages and scripts go to the network first, so an update is never hidden behind
    an old cached copy; the cache is only used when the network fails.
    Large art files are served from the cache first and refreshed in the background. */
-const CACHE_NAME = "looking-glass-v3";
+const CACHE_NAME = "looking-glass-v4";
 const ASSETS = [
   "./",
   "./Play.html",
@@ -17,6 +17,7 @@ const ASSETS = [
   "./resources/split.js",
   "./resources/daily.js",
   "./resources/audio.js",
+  "./resources/epicycle.js",
   "./resources/settings.js",
   "./resources/party.js",
   "./resources/share.js",
