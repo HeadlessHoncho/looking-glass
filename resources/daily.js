@@ -539,6 +539,11 @@
       window.LG_API.on("start", function () {
         if (location.hash === "#daily") enterDaily(false);
       });
+      // On a warm load the game can start before this script runs, so the
+      // "start" event is missed. Enter Daily now if the deck is already built.
+      if (location.hash === "#daily" && !active && window.LG_API.getDeck().length > 0) {
+        enterDaily(false);
+      }
     }
 
     window.addEventListener("hashchange", function () {
