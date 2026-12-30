@@ -1,0 +1,18 @@
+{
+  "name": "Looking Glass",
+  "short_name": "Looking Glass",
+  "description": "A browser picture-guessing game where pictures rise through the fog in an ornate mirror.",
+  "start_url": "./Play.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070605",
+  "theme_color": "#9a3412",
+  "icons": [
+    {
+      "src": "./resources/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

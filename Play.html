@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Looking Glass</title>
+<link rel="icon" href="resources/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#9a3412">
 <style>
   body { margin: 0; height: 100vh; overflow: hidden; background: #070605; color: #f3eadb; font: 17px "Segoe UI", sans-serif; }
   body.adding { height: auto; overflow: auto; }
@@ -227,6 +229,7 @@
       <button id="party-btn" type="button" aria-pressed="false" title="Party / Hot-Seat Mode (P)">Party Mode</button>
       <button id="settings-btn" type="button" aria-pressed="false" title="Mirror difficulty & reveal settings">Fog Settings</button>
       <button id="pictures" type="button" aria-expanded="false"><span class="when-closed">Manage images</span><span class="when-open" aria-hidden="true">Close images</span></button>
+      <button id="share-deck-btn" type="button" title="Share a custom deck link">Share Deck</button>
       <a id="add-images" href="Add.html">Add Images</a>
       <a id="credits" href="credits.html">Credits</a>
     </div>
@@ -3220,5 +3223,6 @@ loadAdded().then(async () => {
 <script src="resources/audio.js"></script>
 <script src="resources/settings.js"></script>
 <script src="resources/party.js"></script>
+<script src="resources/share.js"></script>
 </body>
 </html>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="fog" cx="46%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#d8d4ce" stop-opacity="0.92"/>
+      <stop offset="55%" stop-color="#6e6862" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#1b1714"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e5c185"/>
+      <stop offset="45%" stop-color="#9a6428"/>
+      <stop offset="100%" stop-color="#4e2e10"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="#0d0a08"/>
+  <ellipse cx="256" cy="244" rx="164" ry="198" fill="url(#gold)"/>
+  <ellipse cx="256" cy="244" rx="136" ry="168" fill="#1c140e"/>
+  <ellipse cx="256" cy="244" rx="126" ry="158" fill="url(#fog)"/>
+  <path d="M182 154 C205 116 248 104 286 112" fill="none" stroke="#fff8ee" stroke-opacity="0.45" stroke-width="10" stroke-linecap="round"/>
+  <rect x="148" y="420" width="216" height="44" rx="10" fill="#9a3412" stroke="#e5c185" stroke-width="4"/>
+  <circle cx="256" cy="48" r="14" fill="#f3eadb" fill-opacity="0.8"/>
+</svg>
