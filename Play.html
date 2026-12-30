@@ -77,15 +77,32 @@
   #add-view .added p { margin: 0; text-align: center; }
   #add-view a { color: #e7c3a8; }
   /* On a narrow screen the button column would cover the mirror, so the
-     mirror keeps the top of the screen and the buttons sit below it in rows. */
+     mirror and the buttons are grouped in the middle, with the buttons in
+     rows just under the mirror. The stone wall from the left of the mirror
+     fills the space around that group. */
   @media (max-width: 700px) {
-    #game-view { display: flex; flex-direction: column; }
-    #stage { position: relative; left: auto; bottom: auto; transform: none; flex: none; width: 100vw; height: calc(100vw * 1008 / 1792); margin: auto 0; }
-    #side { position: static; transform: none; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 8px; padding: 8px 8px 10px; }
+    #game-view {
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      background-color: #1a1612;
+      background-image: url("importance/mirror.png");
+      background-repeat: no-repeat;
+      background-position: left center;
+      background-size: calc(100% * 3584 / 600) auto;
+    }
+    #stage {
+      position: relative; left: auto; bottom: auto; transform: none; flex: none;
+      width: min(100vw, calc((100vh - 230px) * 1792 / 1008));
+      height: auto;
+      aspect-ratio: 1792 / 1008;
+      margin: 0;
+    }
+    #side { position: static; transform: none; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 8px; padding: 10px 8px 4px; width: 100%; box-sizing: border-box; background: transparent; }
     #side .row, #corner { flex-direction: row; flex-wrap: wrap; justify-content: center; }
     #side button, #side #add-images { padding: 7px 10px; }
     /* The buttons are under the list now, so the list stops above them. */
     #gallery { top: 0; right: 0; bottom: auto; max-height: calc(100% - 240px); padding-bottom: 12px; }
+    /* While the list is open the buttons go back to the bottom, so the list can stop above them. */
+    #game-view:has(#gallery.open) #side { position: absolute; left: 0; right: 0; bottom: 0; top: auto; }
     body.needs-note:not(.adding) #status { right: 0; }
   }
 </style>
