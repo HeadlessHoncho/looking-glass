@@ -209,12 +209,12 @@
 <main id="game-view">
   <div id="stage">
     <canvas id="board"></canvas>
-    <img id="mirror" alt="" src="importance/mirror.webp">
+    <img id="mirror" alt="" src="importance/mirror.webp" srcset="importance/mirror-1792.webp 1792w, importance/mirror.webp 3584w" sizes="100vw" fetchpriority="high" decoding="async">
     <div id="tapestry">
-      <img alt="" src="importance/tapestry.webp">
+      <img alt="" src="importance/tapestry.webp" srcset="importance/tapestry-1080.webp 1080w, importance/tapestry.webp 2160w" sizes="50vw" decoding="async">
       <p id="answer" hidden><canvas id="answer-char"></canvas><canvas id="answer-ember" aria-hidden="true"></canvas></p>
     </div>
-    <img id="mirror-frame" alt="" src="importance/mirror-frame.webp">
+    <img id="mirror-frame" alt="" src="importance/mirror-frame.webp" decoding="async">
   </div>
   <div id="side">
     <div class="row">
@@ -301,13 +301,10 @@
   <input id="files" type="file" accept="image/*" multiple>
 </main>
 <script src="resources/pool.js"></script>
-<script src="resources/pack.js"></script>
 <script src="resources/engine.js"></script>
 <script src="resources/circles.js"></script>
-<script src="importance/sources.js"></script>
 <script src="resources/glass.js"></script>
 <script src="resources/split.js"></script>
-<script src="importance/tapestry-warp.js"></script>
 <script>
 const DURATION_MS = 24000;
 const OFF_KEY = "fourier-pictionary-off";
@@ -995,6 +992,11 @@ function showAnswer(entry) {
   answerEl.setAttribute("aria-label", answer);
   paintScorch(answer);
   answerEl.hidden = false;
+  if (!window.TAPESTRY_WARP) {
+    loadScriptOnce("importance/tapestry-warp.js").then(() => {
+      if (!answerEl.hidden && current() === entry) paintScorch(answer);
+    }).catch(() => {});
+  }
 }
 
 window.addEventListener("resize", () => {
@@ -2330,6 +2332,10 @@ async function showMirror(entry, mine) {
   if (mine !== job) return;
   glassPrepare(base64ToBytes(entry.rgba), entry.w, entry.h, pictureId(entry));
   glassPaint();
+  if (deck.length > 1) {
+    const nxt = pictures[deck[(index + 1) % deck.length]];
+    if (nxt && nxt.src && !nxt.rgba) decodeImage(nxt.src).catch(() => {});
+  }
 }
 
 function shuffleDeck() {
@@ -2459,6 +2465,7 @@ function markPictures() {
 
 document.getElementById("pictures").addEventListener("click", () => {
   galleryEl.classList.toggle("open");
+  if (galleryEl.classList.contains("open")) warmThumbs();
   if (!galleryEl.classList.contains("open") && armedRemove) {
     armedRemove = "";
     galleryEl.querySelectorAll("button.is-armed").forEach((button) => {
@@ -2693,12 +2700,33 @@ function applyView() {
   document.title = adding() ? "Add Images" : "Looking Glass";
 }
 
+const SCENE_COUNT = 50;
+
+function loadScriptOnce(src) {
+  return new Promise((resolve) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.onload = () => resolve(true);
+    s.onerror = () => resolve(false);
+    document.body.appendChild(s);
+  });
+}
+
 async function buildScenes() {
-  scenes = (window.SOURCES || []).map((jpeg, sceneIndex) => {
+  const isFile = typeof location !== "undefined" && location.protocol === "file:";
+  if (isFile && !window.SOURCES) {
+    await loadScriptOnce("importance/sources.js");
+  }
+  const embedded = Array.isArray(window.SOURCES) ? window.SOURCES : null;
+  const count = embedded ? embedded.length : SCENE_COUNT;
+  scenes = [];
+  for (let sceneIndex = 0; sceneIndex < count; sceneIndex += 1) {
+    const num = String(sceneIndex + 1).padStart(2, "0");
     const entry = {
-      id: `scene-${String(sceneIndex + 1).padStart(2, "0")}`,
+      id: `scene-${num}`,
       example: true,
-      jpeg,
+      jpeg: embedded ? embedded[sceneIndex] : "",
+      src: embedded ? "" : `importance/pictures/${num}.jpg`,
       w: 2,
       h: 2,
       rgba: "",
@@ -2707,22 +2735,41 @@ async function buildScenes() {
       groups: [],
     };
     applyMeta(entry);
-    return entry;
-  });
+    scenes.push(entry);
+  }
 }
 
+const PACK_STUBS = [
+  { id: "c5501127", w: 172, h: 256, packIndex: 0 },
+  { id: "fe7d718c", w: 219, h: 256, packIndex: 1 },
+  { id: "3b37a90c", w: 256, h: 177, packIndex: 2 },
+  { id: "b7e806d7", w: 200, h: 256, packIndex: 3 },
+  { id: "4bf8ed72", w: 199, h: 256, packIndex: 4 },
+  { id: "4bd09a34", w: 206, h: 256, packIndex: 5 },
+];
+let packEntries = null;
+
 function assemblePictures() {
-  (window.PACK || []).forEach((entry) => {
-    entry.example = true;
-    applyMeta(entry);
-  });
+  if (!packEntries) {
+    packEntries = (window.PACK && window.PACK.length ? window.PACK : PACK_STUBS).map((item, idx) => {
+      const entry = Object.assign({ terms: 90, answer: "", groups: [], packIndex: idx }, item, { example: true });
+      applyMeta(entry);
+      return entry;
+    });
+  } else if (window.PACK && window.PACK.length) {
+    packEntries.forEach((entry) => {
+      if (!entry.rgba && window.PACK[entry.packIndex]) {
+        entry.rgba = window.PACK[entry.packIndex].rgba;
+      }
+    });
+  }
   const mine = (window.ADDED || []).map((entry) => {
     entry.example = false;
     entry.answer = entry.answer || "";
     entry.groups = pictureGroups(entry);
     return entry;
   });
-  pictures = scenes.concat(window.PACK || [], mine);
+  pictures = scenes.concat(packEntries, mine);
 }
 
 function blobUrl(encoded, type) {
@@ -2739,8 +2786,19 @@ function decodeImage(url) {
 }
 
 async function ensureRaster(entry) {
-  if (entry.rgba || !entry.jpeg) return;
-  const url = blobUrl(entry.jpeg, "image/jpeg");
+  if (entry.rgba) return;
+  if (entry.packIndex != null) {
+    if (!window.PACK) await loadScriptOnce("resources/pack.js");
+    const packed = window.PACK && window.PACK[entry.packIndex];
+    if (packed && packed.rgba) {
+      entry.w = packed.w;
+      entry.h = packed.h;
+      entry.rgba = packed.rgba;
+    }
+    return;
+  }
+  if (!entry.jpeg && !entry.src) return;
+  const url = entry.jpeg ? blobUrl(entry.jpeg, "image/jpeg") : entry.src;
   try {
     const image = await decodeImage(url);
     const canvas = document.createElement("canvas");
@@ -2752,16 +2810,19 @@ async function ensureRaster(entry) {
     entry.h = canvas.height;
     entry.rgba = bytesToBase64(context.getImageData(0, 0, entry.w, entry.h).data);
   } finally {
-    URL.revokeObjectURL(url);
+    if (entry.jpeg) URL.revokeObjectURL(url);
   }
 }
 
+let thumbsWarming = false;
 async function warmThumbs() {
+  if (thumbsWarming) return;
+  thumbsWarming = true;
   for (let i = 0; i < scenes.length; i += 1) {
     const entry = scenes[i];
     const id = pictureId(entry);
-    if (thumbs[id]) continue;
-    const url = blobUrl(entry.jpeg, "image/jpeg");
+    if (thumbs[id] || (!entry.jpeg && !entry.src)) continue;
+    const url = entry.jpeg ? blobUrl(entry.jpeg, "image/jpeg") : entry.src;
     try {
       const image = await decodeImage(url);
       const scale = 96 / Math.max(image.naturalWidth, image.naturalHeight);
@@ -2774,7 +2835,7 @@ async function warmThumbs() {
     } catch (error) {
       /* This example stays blank in the list. */
     } finally {
-      URL.revokeObjectURL(url);
+      if (entry.jpeg) URL.revokeObjectURL(url);
     }
     await yieldFrame();
   }
@@ -2907,7 +2968,7 @@ function raster(image, terms) {
 }
 
 function renderAdder() {
-  const included = scenes.length + (window.PACK || []).length;
+  const included = scenes.length + (packEntries ? packEntries.length : PACK_STUBS.length);
   document.getElementById("included").textContent = included
     ? `${included} example pictures come with the game. The Example pictures box under Manage images turns them all off.`
     : "";
@@ -3227,7 +3288,7 @@ window.LG_API = {
 
 loadAdded().then(async () => {
   loadOff();
-  buildScenes();
+  await buildScenes();
   glassBind(board, ctx);
   loadViewToggles();
   fileAdded = (window.ADDED || []).slice();
@@ -3239,7 +3300,6 @@ loadAdded().then(async () => {
   applyView();
   if (adding()) renderAdder();
   else startGame();
-  warmThumbs();
 });
 </script>
 <script src="resources/daily.js"></script>

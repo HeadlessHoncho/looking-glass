@@ -1,8 +1,8 @@
 /* Looking Glass offline cache service worker.
    Pages and scripts go to the network first, so an update is never hidden behind
    an old cached copy; the cache is only used when the network fails.
-   Large art files are served from the cache first and refreshed in the background. */
-const CACHE_NAME = "looking-glass-v3";
+   Large art files and pictures are cached on demand as they are viewed. */
+const CACHE_NAME = "looking-glass-v4";
 const ASSETS = [
   "./",
   "./Play.html",
@@ -10,7 +10,6 @@ const ASSETS = [
   "./manifest.webmanifest",
   "./resources/icon.svg",
   "./resources/pool.js",
-  "./resources/pack.js",
   "./resources/engine.js",
   "./resources/circles.js",
   "./resources/glass.js",
@@ -21,11 +20,9 @@ const ASSETS = [
   "./resources/party.js",
   "./resources/share.js",
   "./resources/keys.js",
-  "./importance/sources.js",
-  "./importance/tapestry-warp.js",
-  "./importance/mirror.webp",
+  "./importance/mirror-1792.webp",
   "./importance/mirror-frame.webp",
-  "./importance/tapestry.webp",
+  "./importance/tapestry-1080.webp",
 ];
 
 self.addEventListener("install", (event) => {
