@@ -1,5 +1,5 @@
 /* Looking Glass offline cache service worker. */
-const CACHE_NAME = "looking-glass-v2";
+const CACHE_NAME = "looking-glass-v3";
 const ASSETS = [
   "./",
   "./Play.html",
@@ -7,7 +7,6 @@ const ASSETS = [
   "./manifest.webmanifest",
   "./resources/icon.svg",
   "./resources/pool.js",
-  "./resources/pack.js",
   "./resources/engine.js",
   "./resources/circles.js",
   "./resources/glass.js",
@@ -17,11 +16,9 @@ const ASSETS = [
   "./resources/settings.js",
   "./resources/party.js",
   "./resources/share.js",
-  "./importance/sources.js",
-  "./importance/tapestry-warp.js",
-  "./importance/mirror.webp",
+  "./importance/mirror-1792.webp",
   "./importance/mirror-frame.webp",
-  "./importance/tapestry.webp",
+  "./importance/tapestry-1080.webp",
 ];
 
 self.addEventListener("install", (event) => {
