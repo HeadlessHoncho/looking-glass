@@ -28,6 +28,7 @@
     12% { opacity: 1; filter: brightness(1.5); }
     100% { opacity: 0.1; filter: brightness(1); }
   }
+  button:focus-visible, #add-images:focus-visible, a:focus-visible { outline: 2px solid #f3eadb; outline-offset: 2px; }
   button, #add-images { font: inherit; background: #9a3412; color: #fff8ee; border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; text-decoration: none; }
   button:disabled { background: #6b5c50; cursor: default; }
   #game-view { position: relative; height: 100vh; overflow: hidden; }
@@ -96,16 +97,16 @@
   </div>
   <div id="side">
     <div class="row">
-      <button id="prev" type="button">Previous</button>
-      <button id="play" type="button">Play</button>
+      <button id="prev" type="button" title="Previous picture (Left arrow)">Previous</button>
+      <button id="play" type="button" title="Play or pause (Space)">Play</button>
       <button id="stop" type="button">Stop</button>
-      <button id="next" type="button">Next</button>
+      <button id="next" type="button" title="Next picture (Right arrow)">Next</button>
     </div>
     <div class="row">
-      <button id="step-back" type="button">Step back</button>
-      <button id="shuffle" type="button">Shuffle</button>
-      <button id="reveal" type="button">Reveal</button>
-      <button id="step-forward" type="button">Step forward</button>
+      <button id="step-back" type="button" title="Step back (Down arrow)">Step back</button>
+      <button id="shuffle" type="button" title="Shuffle (S)">Shuffle</button>
+      <button id="reveal" type="button" title="Reveal (R)">Reveal</button>
+      <button id="step-forward" type="button" title="Step forward (Up arrow)">Step forward</button>
     </div>
     <div class="row">
       <button id="autoscale" type="button" aria-pressed="false">Autoscale off</button>
@@ -2335,22 +2336,46 @@ setInterval(() => {
     describe();
   } else if (tick === "step") describe();
 }, 32);
-function spaceTypes(event) {
+function typingTarget(event) {
+  const el = event.target;
+  if (!el) return false;
+  const tag = el.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+}
+
+function controlTarget(event) {
   const tag = event.target && event.target.tagName;
-  return tag === "INPUT" || tag === "TEXTAREA";
+  return tag === "BUTTON" || tag === "A";
 }
 
-function onSpace(event) {
-  if (event.code !== "Space" || spaceTypes(event)) return;
-  event.preventDefault();
-  if (event.type !== "keydown" || event.repeat || location.hash === "#add") return;
-  if (event.target && event.target.tagName === "BUTTON") event.target.blur();
-  if (running) stop();
-  else play();
+function onGameKey(event) {
+  if (typingTarget(event) || adding() || location.hash === "#add") return;
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.code === "Space") {
+    // A focused button or link keeps Space, so it activates that control.
+    if (controlTarget(event)) return;
+    event.preventDefault();
+    if (event.type !== "keydown" || event.repeat) return;
+    if (running) stop();
+    else play();
+    return;
+  }
+  if (event.type !== "keydown" || event.repeat) return;
+  const click = (id) => {
+    event.preventDefault();
+    document.getElementById(id).click();
+  };
+  if (event.key === "ArrowRight") click("next");
+  else if (event.key === "ArrowLeft") click("prev");
+  else if (event.key === "ArrowUp") click("step-forward");
+  else if (event.key === "ArrowDown") click("step-back");
+  else if (event.key === "r" || event.key === "R") click("reveal");
+  else if (event.key === "s" || event.key === "S") click("shuffle");
+  else if (event.key === "Escape" && galleryEl.classList.contains("open")) click("pictures");
 }
 
-document.addEventListener("keydown", onSpace);
-document.addEventListener("keyup", onSpace);
+document.addEventListener("keydown", onGameKey);
+document.addEventListener("keyup", onGameKey);
 
 const IMAGE = /\.(png|jpe?g|gif|webp|bmp)$/i;
 const MAX_SIDE = 480;
