@@ -22,11 +22,20 @@ $names = @(
   "resources\pool.js",
   "resources\pack.js",
   "resources\engine.js",
-  "resources\circles.js"
+  "resources\circles.js",
+  "resources\glass.js",
+  "RUN ME_THIS_ONE_IGNORE_THE_OTHER_FILES_AND_CLICK_HERE_DAD.html",
+  "importance\CREDITS.md",
+  "importance\sources.js",
+  "importance\tapestry-warp.js",
+  "importance\mirror.png",
+  "importance\mirror-frame.png",
+  "importance\tapestry.png"
 )
 
 New-Item -ItemType Directory -Force -Path $Destination | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $Destination "resources") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $Destination "importance") | Out-Null
 
 $sourceFull = [IO.Path]::GetFullPath($Source)
 $destFull = [IO.Path]::GetFullPath($Destination)

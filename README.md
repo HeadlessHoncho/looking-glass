@@ -12,32 +12,21 @@ Manage images turns each picture on or off, removes one, and sets its answer. On
 
 The fifty photographs are in `importance/pictures/`. Their licenses and photographers are in `importance/CREDITS.md`. The code is MIT. The photographs keep their own licenses. `mirror.png` is the frame.
 
-## Install it
+## Get it
 
-1. Open the [releases page](https://github.com/HeadlessHoncho/fourier-pictionary/releases).
-2. Under Assets, click `FourierPictionary-Setup.exe`. Wait until the download finishes.
+This repository has no releases of its own. Download it from GitHub, or clone it.
+
+1. Open <https://github.com/HeadlessHoncho/looking-glass>.
+2. Click the green **Code** button, then click **Download ZIP**. Wait until the download finishes.
 3. If the browser warns you about the download, choose Keep. That choice is sometimes under the three dots, or under More actions.
-4. Open your Downloads folder. Double-click `FourierPictionary-Setup.exe`.
-5. If a window says "Windows protected your PC", click More info, then click Run anyway.
-6. If Windows asks "Do you want to allow this app to make changes to your device?", click Yes.
-7. A window asks "Install Fourier Pictionary?" Click Yes.
-8. A window may open and show text. Leave it alone until it closes. If that window says it is installing Microsoft Edge, wait until that finishes.
-9. If a window says "Fourier Pictionary is installed.", click OK.
-10. The game opens by itself in Microsoft Edge, Chrome, or Firefox.
-11. If the game does not open, click the Start button, type Fourier, and click Fourier Pictionary.
+4. Open your Downloads folder. Right-click `looking-glass-main.zip`. Click Extract All. Click Extract.
+5. Open the folder that opens, then open the `looking-glass-main` folder inside it.
+6. Double-click `RUN ME_THIS_ONE_IGNORE_THE_OTHER_FILES_AND_CLICK_HERE_DAD.html`. On Windows, you can double-click `Play.bat` instead.
+7. The game opens in the browser. Click Play.
 
-## Use the zip file instead
+From a clone of this repository, open the same file or `Play.html`. `Add.html` opens the add-pictures page.
 
-1. On that same releases page, under Assets, click `FourierPictionary-1.0.0.zip`.
-2. If the browser warns you about the download, choose Keep.
-3. Open your Downloads folder. Right-click `FourierPictionary-1.0.0.zip`. Click Extract All. Click Extract.
-4. In the folder that opens, double-click `Play.bat`.
-5. If Windows asks whether you want to open the file, click Open.
-6. The game opens in the browser.
-
-From a clone of this repository, open `Play.html`. `Add.html` opens the add-pictures page.
-
-The pictures and the compiled engine are inside the setup program and the zip. A browser is enough to play. If Edge, Chrome, and Firefox are all missing, the setup installs Microsoft Edge. Rebuilding the engine needs Rust and the `wasm32-unknown-unknown` target.
+The pictures and the compiled engine are in the download. A browser is enough to play, and no server is needed. On Windows, `Play.bat` opens the game in Edge, Chrome, or Firefox. If none of those is found, it offers to install Microsoft Edge. Rebuilding the engine needs Rust and the `wasm32-unknown-unknown` target.
 
 ## Play
 
@@ -55,7 +44,7 @@ The pictures and the compiled engine are inside the setup program and the zip. A
 
 ## Remove it
 
-Click the Start button, type Uninstall Fourier, and click Uninstall Fourier Pictionary. That removes the Start menu shortcuts and the installed copy.
+Delete the folder you extracted or cloned. If you installed an older release with the setup program, click the Start button, type Uninstall Fourier, and click Uninstall Fourier Pictionary. That removes the Start menu shortcuts and the installed copy.
 
 The game plays in the mirror. Play walks the picture out of the fog, about forty seconds, then holds. Step back and Step forward land on the next fully clear step. Step back stays dim on the first step, and Step forward stays dim when the picture is whole. Reveal shows the picture with the fog gone, and shows the answer when one is set. Click it again to put the fog back. The game never shows a file name.
 

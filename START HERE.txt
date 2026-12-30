@@ -1,29 +1,16 @@
-Fourier Pictionary
-How to install it and how to play
+Looking Glass
+How to get it and how to play
 
-Use the setup program
+Get it
 
 1. Open this page in your web browser:
-   https://github.com/HeadlessHoncho/fourier-pictionary/releases
-2. Under Assets, click FourierPictionary-Setup.exe. Wait until the download finishes.
+   https://github.com/HeadlessHoncho/looking-glass
+2. Click the green Code button, then click Download ZIP. Wait until the download finishes.
 3. If the browser warns you about the download, choose Keep. That choice is sometimes under the three dots, or under More actions.
-4. Open your Downloads folder. Double-click FourierPictionary-Setup.exe.
-5. If a window says "Windows protected your PC", click More info, then click Run anyway.
-6. If Windows asks "Do you want to allow this app to make changes to your device?", click Yes.
-7. A window asks "Install Fourier Pictionary?" Click Yes.
-8. A window may open and show text. Leave it alone until it closes. If that window says it is installing Microsoft Edge, wait until that finishes.
-9. If a window says "Fourier Pictionary is installed.", click OK.
-10. The game opens by itself in Microsoft Edge, Chrome, or Firefox.
-11. If the game does not open, click the Start button, type Fourier, and click Fourier Pictionary.
-
-Use the zip file instead
-
-1. On that same releases page, under Assets, click FourierPictionary-1.0.0.zip.
-2. If the browser warns you about the download, choose Keep.
-3. Open your Downloads folder. Right-click FourierPictionary-1.0.0.zip. Click Extract All. Click Extract.
-4. In the folder that opens, double-click Play.bat.
-5. If Windows asks whether you want to open the file, click Open.
-6. The game opens in the browser.
+4. Open your Downloads folder. Right-click looking-glass-main.zip. Click Extract All. Click Extract.
+5. Open the folder that opens, then open the looking-glass-main folder inside it.
+6. Double-click RUN ME_THIS_ONE_IGNORE_THE_OTHER_FILES_AND_CLICK_HERE_DAD.html. On Windows, you can double-click Play.bat instead.
+7. The game opens in the browser. Click Play.
 
 How to play
 
@@ -40,6 +27,10 @@ How to play
 11. Click Autoscale to fit a wide picture entirely inside the oval. That button says Autoscale on while it is set, and Autoscale off otherwise. Click Graphics to hide or show the mirror and the banner. It says Graphics on or Graphics off. Both stay lit, so they do not look like a button that cannot be clicked.
 
 Remove the game
+
+Delete the folder you extracted.
+
+If you installed an older release with the setup program:
 
 1. Click the Start button.
 2. Type Uninstall Fourier.

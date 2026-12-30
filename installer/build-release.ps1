@@ -10,12 +10,21 @@ $stage = Join-Path $dist "stage"
 if (Test-Path $dist) { Remove-Item -LiteralPath $dist -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $stage "resources") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $stage "importance") | Out-Null
 
 $names = @(
   "Play.html", "Add.html", "Build.html", "Animate.html",
   "Play.bat", "Install.ps1", "Uninstall.ps1",
   "README.md", "START HERE.txt", "CREDITS.md", "LICENSE",
-  "resources\pool.js", "resources\pack.js", "resources\engine.js", "resources\circles.js"
+  "resources\pool.js", "resources\pack.js", "resources\engine.js", "resources\circles.js",
+  "resources\glass.js",
+  "RUN ME_THIS_ONE_IGNORE_THE_OTHER_FILES_AND_CLICK_HERE_DAD.html",
+  "importance\CREDITS.md",
+  "importance\sources.js",
+  "importance\tapestry-warp.js",
+  "importance\mirror.png",
+  "importance\mirror-frame.png",
+  "importance\tapestry.png"
 )
 foreach ($name in $names) {
   Copy-Item -LiteralPath (Join-Path $root $name) -Destination (Join-Path $stage $name) -Force
