@@ -27,11 +27,12 @@ $names = @(
   "RUN ME_THIS_ONE_IGNORE_THE_OTHER_FILES_AND_CLICK_HERE_DAD.html",
   "importance\CREDITS.md",
   "importance\sources.js",
-  "importance\tapestry-warp.js",
-  "importance\mirror.png",
-  "importance\mirror-frame.png",
-  "importance\tapestry.png"
+  "importance\tapestry-warp.js"
 )
+
+# The mirror art may be PNG, WebP, or both. Copy whichever files are present,
+# and stop only if a piece of art is missing in both formats.
+$art = @("importance\mirror", "importance\mirror-frame", "importance\tapestry")
 
 New-Item -ItemType Directory -Force -Path $Destination | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $Destination "resources") | Out-Null
@@ -47,6 +48,21 @@ foreach ($name in $names) {
   }
   if ($from -ne $to) {
     Copy-Item -LiteralPath $from -Destination $to -Force
+  }
+}
+foreach ($piece in $art) {
+  $found = $false
+  foreach ($extension in @(".png", ".webp")) {
+    $from = Join-Path $sourceFull ($piece + $extension)
+    if (-not (Test-Path -LiteralPath $from)) { continue }
+    $found = $true
+    $to = Join-Path $destFull ($piece + $extension)
+    if ($from -ne $to) {
+      Copy-Item -LiteralPath $from -Destination $to -Force
+    }
+  }
+  if (-not $found) {
+    throw "Missing " + (Join-Path $sourceFull $piece) + ".png or .webp"
   }
 }
 

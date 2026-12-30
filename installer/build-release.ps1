@@ -21,11 +21,22 @@ $names = @(
   "RUN ME_THIS_ONE_IGNORE_THE_OTHER_FILES_AND_CLICK_HERE_DAD.html",
   "importance\CREDITS.md",
   "importance\sources.js",
-  "importance\tapestry-warp.js",
-  "importance\mirror.png",
-  "importance\mirror-frame.png",
-  "importance\tapestry.png"
+  "importance\tapestry-warp.js"
 )
+# The mirror art may be PNG, WebP, or both. Package whichever files are present,
+# and stop only if a piece of art is missing in both formats.
+foreach ($piece in @("importance\mirror", "importance\mirror-frame", "importance\tapestry")) {
+  $found = $false
+  foreach ($extension in @(".png", ".webp")) {
+    if (Test-Path -LiteralPath (Join-Path $root ($piece + $extension))) {
+      $names += $piece + $extension
+      $found = $true
+    }
+  }
+  if (-not $found) {
+    throw "Missing " + (Join-Path $root $piece) + ".png or .webp"
+  }
+}
 foreach ($name in $names) {
   Copy-Item -LiteralPath (Join-Path $root $name) -Destination (Join-Path $stage $name) -Force
 }
