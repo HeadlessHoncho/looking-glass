@@ -549,6 +549,18 @@ function glassRestart() {
   glassRevealMs = 0;
 }
 
+function glassAdvance(percent) {
+  if (!glassPixels) return;
+  const amount = Math.max(1, Math.round(percent || 6));
+  for (let i = 0; i < amount; i += 1) {
+    glassFade = GLASS_FADE_LAST;
+    if (glassPercent >= 100) break;
+    glassPercent += 1;
+  }
+  glassRevealMs = 0;
+  glassPaint();
+}
+
 function glassPushBack(percent) {
   if (!glassPixels) return;
   const amount = Math.max(1, Math.round(percent || 5));

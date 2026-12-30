@@ -124,6 +124,17 @@
   #split-touch { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
   #split-touch button { padding: 7px 4px; font-size: 13px; background: #4a2819; touch-action: none; user-select: none; }
   #split-touch button:active { background: #9a3412; }
+  #split-touch button.chime-rune { font-weight: 700; color: #fff8ee; border: 2px solid var(--rune, #6b5c50); background: #1c1511; }
+  #split-panel .split-opts { flex-wrap: wrap; }
+  #split-panel .split-opts button { flex: 1 1 40%; }
+  #split-awards { font-size: 12px; color: #d6c5ad; }
+  #split-awards summary { cursor: pointer; color: #f3eadb; }
+  #split-awards ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 3px; }
+  #split-awards li { display: grid; grid-template-columns: minmax(92px, 0.9fr) 1.2fr; gap: 8px; padding: 3px 5px; border-radius: 3px; background: rgba(255, 244, 224, 0.04); }
+  #split-awards li span:first-child { white-space: nowrap; }
+  #split-awards li span:last-child { text-align: right; }
+  #split-awards li.is-locked { color: #8d7c68; }
+  #split-awards li.is-new { box-shadow: inset 0 0 0 1px #fbbf24; }
   #split-help { font-size: 11.5px; color: #a8957e; line-height: 1.3; }
   /* On a narrow screen the button column would cover the mirror, so the
      mirror and the buttons are grouped in the middle, with the buttons in
@@ -246,6 +257,8 @@
     <div class="split-opts" role="group" aria-label="Split Gaze options">
       <button id="split-sfx" type="button" aria-pressed="false" title="Toggle mini-game WebAudio sound effects (muted by default)">SFX off</button>
       <button id="split-hard" type="button" aria-pressed="false" title="Hard mode: mirror stalls when idle, heavier Fog Surge, 1.5× score">Hard off</button>
+      <button id="split-gauntlet" type="button" aria-pressed="false" title="Gauntlet: rotate the mini-game every 25 seconds, with a warning before each switch">Gauntlet off</button>
+      <button id="split-saboteur" type="button" aria-pressed="false" title="Saboteur: one player plays the mini-game to keep the fog, the other guesses the picture">Saboteur off</button>
     </div>
     <div class="split-hud">
       <span id="split-score">Score: 0</span>
@@ -261,6 +274,10 @@
       <button id="split-touch-fire" type="button">Fire</button>
     </div>
     <p id="split-help"></p>
+    <details id="split-awards">
+      <summary id="split-awards-summary">Trophies 0/8</summary>
+      <ul id="split-awards-list"></ul>
+    </details>
   </aside>
   <div id="gallery"></div>
 </main>
@@ -2545,6 +2562,12 @@ if (window.splitGame) {
     onFogSurge: (amount) => {
       if (mode === "mirror" && glassReady() && !revealed) {
         glassPushBack(amount);
+        describe();
+      }
+    },
+    onFogLift: (amount) => {
+      if (mode === "mirror" && glassReady() && !revealed && typeof glassAdvance === "function") {
+        glassAdvance(amount);
         describe();
       }
     },

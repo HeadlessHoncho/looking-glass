@@ -56,6 +56,13 @@ Surviving and scoring in the mini-game speeds up the mirror reveal (up to 1.5×)
 
 While Split Gaze is on, **WASD** or **Arrow keys** and **Space** / **J** control the mini-game (touch buttons are provided on phones), **1** / **2** / **3** switch mini-games, **P** plays or pauses the round, **R** reveals, and **[** / **]** switch pictures.
 
+- **Mirror Chimes touch labels** match the rune hints: **↑ W** (amber), **→ D** (emerald), **↓ S** (ruby), and **← A** (sapphire), colored like the runes.
+- **Gauntlet** rotates Mirror Shards → Glass Ascent → Mirror Chimes every 25 seconds, and also after each new picture, with a short **GET READY** warning before each switch. The mini-game score carries across switches.
+- **Saboteur** is a local two-player twist. One player plays the mini-game to keep the fog thick: steady play slows the reveal (down to about 0.3×). A crash, fall, or missed chime makes the fog slip, clearing 6% and speeding the reveal to 1.6× for a moment, which helps the other player, who watches the mirror and presses Reveal. At the guess, the status shows both a Guesser score (early guesses score more) and a Saboteur score (thicker fog scores more).
+- **Trophies** are saved in `localStorage` (`looking-glass-split-awards-v1`) and listed in a small panel under the mini-game: Unbroken Glass, Early Glimpse, Shard Ace (unlocks a gilded ship), High Climber (unlocks an ember climber), Echo Keeper (unlocks prism runes), Gauntlet Runner, Fog Keeper, and Triple Gaze (unlocks a mirror sheen).
+
+Difficulty ramps over time or height: Mirror Shards rocks start slow and speed up over about 75 seconds, Glass Ascent adds fragile, narrow, and moving platforms as you climb, and Mirror Chimes gives two free replays per round before a miss causes a Fog Surge (none in Hard mode). Scripted casual bots had a median time to first Fog Surge of about 35 s (Shards), 33 s (Ascent), and 39 s (Chimes).
+
 ## Remove it
 
 Delete the folder you extracted or cloned. If you installed an older release with the setup program, click the Start button, type Uninstall Fourier, and click Uninstall Fourier Pictionary. That removes the Start menu shortcuts and the installed copy.

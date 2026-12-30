@@ -29,6 +29,65 @@
     return { asteroids: 0, climber: 0, chimes: 0 };
   }
 
+  const AWARDS_KEY = "looking-glass-split-awards-v1";
+  const AWARDS = [
+    { id: "unbroken", name: "Unbroken Glass", desc: "Finish a reveal with no Fog Surge", unlock: "" },
+    { id: "glimpse", name: "Early Glimpse", desc: "Guess before 30% clarity", unlock: "" },
+    { id: "shards", name: "Shard Ace", desc: "Score 400 in Mirror Shards", unlock: "Gilded ship" },
+    { id: "climber", name: "High Climber", desc: "Reach 50 m in Glass Ascent", unlock: "Ember climber" },
+    { id: "echo", name: "Echo Keeper", desc: "Clear a 6-chime pattern", unlock: "Prism runes" },
+    { id: "gauntlet", name: "Gauntlet Runner", desc: "Finish a reveal during a Gauntlet", unlock: "" },
+    { id: "saboteur", name: "Fog Keeper", desc: "As Saboteur, keep clarity under 40% at the guess", unlock: "" },
+    { id: "trio", name: "Triple Gaze", desc: "Play all three mini-games", unlock: "Mirror sheen" },
+  ];
+
+  function loadAwards() {
+    try {
+      const raw = localStorage.getItem(AWARDS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") return parsed;
+      }
+    } catch {}
+    return {};
+  }
+
+  function saveAwards() {
+    try { localStorage.setItem(AWARDS_KEY, JSON.stringify(state.awards)); } catch {}
+  }
+
+  function unlockAward(id) {
+    if (state.awards[id]) return false;
+    state.awards[id] = Date.now();
+    state.newlyUnlocked.push(id);
+    saveAwards();
+    const def = AWARDS.find((a) => a.id === id);
+    if (def) showBanner("TROPHY: " + def.name, def.unlock ? "Unlocked: " + def.unlock : def.desc);
+    renderAwards();
+    return true;
+  }
+
+  function renderAwards() {
+    if (!awardsList) return;
+    const got = AWARDS.filter((a) => state.awards[a.id]).length;
+    if (awardsSummary) awardsSummary.textContent = "Trophies " + got + "/" + AWARDS.length;
+    awardsList.innerHTML = "";
+    for (const a of AWARDS) {
+      const li = document.createElement("li");
+      const owned = Boolean(state.awards[a.id]);
+      li.className = owned ? "" : "is-locked";
+      if (state.newlyUnlocked.includes(a.id)) li.classList.add("is-new");
+      const left = document.createElement("span");
+      left.textContent = (owned ? "◆ " : "◇ ") + a.name;
+      const right = document.createElement("span");
+      right.textContent = owned ? (a.unlock ? a.unlock : "Earned") : a.desc;
+      li.appendChild(left);
+      li.appendChild(right);
+      li.title = a.desc + (a.unlock ? " · unlocks " + a.unlock : "");
+      awardsList.appendChild(li);
+    }
+  }
+
   function saveBest(best) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(best));
@@ -98,6 +157,17 @@
     mode: "asteroids", // "asteroids" | "climber" | "chimes"
     hard: false,
     sfxOn: false,
+    gauntlet: false,
+    saboteur: false,
+    gauntletTimer: 0,
+    gauntletWarn: false,
+    gauntletSwitches: 0,
+    pendingPictureSwitch: false,
+    mercyUsed: 0,
+    playSec: 0,
+    modesPlayed: {},
+    awards: loadAwards(),
+    newlyUnlocked: [],
     raf: 0,
     lastTime: 0,
     miniScore: 0,
@@ -105,6 +175,7 @@
     best: loadBest(),
     streakSec: 0,
     surgeTimer: 0,
+    slipTimer: 0,
     surgeCount: 0,
     roundScored: false,
     lastRoundSummary: "",
@@ -150,7 +221,8 @@
   let canvas = null;
   let panelEl, statusEl, scoreEl, bestEl, speedEl, helpEl;
   let toggleBtn, tabAstBtn, tabClimbBtn, tabChimeBtn;
-  let sfxBtn, hardBtn;
+  let sfxBtn, hardBtn, gauntletBtn, saboteurBtn;
+  let awardsList, awardsSummary;
   let touchLeftBtn, touchRightBtn, touchUpBtn, touchFireBtn;
   let hooks = {
     isRunning: () => false,
@@ -159,6 +231,7 @@
     isGalleryOpen: () => false,
     getPercent: () => 1,
     onFogSurge: () => {},
+    onFogLift: () => {},
     onMirrorAction: () => {},
   };
 
@@ -180,14 +253,37 @@
       return 0;
     }
     const boost = Math.min(0.5, state.streakSec * 0.025 + Math.min(0.25, state.miniScore / 1200));
+    if (state.saboteur) {
+      // Saboteur: steady play holds the fog back; a slip lets the picture through faster.
+      if (state.slipTimer > 0) return 1.6;
+      return Number(Math.max(0.3, 1.05 - boost * 1.5).toFixed(3));
+    }
     return Number((1 + boost).toFixed(3));
   }
 
   function triggerFogSurge(reason, ox, oy) {
     const pushPct = state.hard ? 8 : 5;
     const stallSec = state.hard ? 4.5 : 2.2;
-    state.surgeTimer = stallSec;
     state.surgeCount += 1;
+    state.shakeTime = 0.36;
+    state.crackFlash = 0.48;
+    state.crackOrigin = { x: ox !== undefined ? ox : W / 2, y: oy !== undefined ? oy : H / 2 };
+    sfxSurge();
+    if (state.saboteur) {
+      // In Saboteur the roles flip: a slip clears fog and speeds the reveal, helping the guesser.
+      state.surgeTimer = 0;
+      state.slipTimer = 2.4;
+      state.streakSec = 0;
+      state.miniScore = Math.max(0, state.miniScore - 60);
+      if (statusEl) {
+        statusEl.textContent = reason + " The fog slips! Mirror clears (+6%).";
+        statusEl.classList.add("is-surge");
+      }
+      flashSurge();
+      hooks.onFogLift(6);
+      return;
+    }
+    state.surgeTimer = stallSec;
     state.streakSec = 0;
     state.miniScore = Math.max(0, state.miniScore - 60);
     state.shakeTime = 0.36;
@@ -198,6 +294,11 @@
       statusEl.textContent = reason + " Fog thickens! (-" + pushPct + "%, -60)";
       statusEl.classList.add("is-surge");
     }
+    flashSurge();
+    hooks.onFogSurge(pushPct);
+  }
+
+  function flashSurge() {
     const stageEl = document.getElementById("stage");
     if (panelEl) {
       panelEl.classList.remove("split-surge-flash");
@@ -209,7 +310,6 @@
       void stageEl.offsetWidth;
       stageEl.classList.add("split-surge-flash");
     }
-    hooks.onFogSurge(pushPct);
   }
 
   function spawnParticles(x, y, color, count, speed) {
@@ -299,7 +399,8 @@
       shape.push([Math.cos(a) * r, Math.sin(a) * r]);
     }
     const ang = Math.random() * Math.PI * 2;
-    const spd = (radius > 20 ? 32 : radius > 12 ? 54 : 78) + Math.random() * 24 + state.wave * 4;
+    const ramp = Math.min(1, state.playSec / 75);
+    const spd = (radius > 20 ? 22 : radius > 12 ? 38 : 56) + Math.random() * 16 + ramp * 26 + (state.hard ? 10 : 0);
     return {
       x, y,
       vx: Math.cos(ang) * spd,
@@ -326,13 +427,13 @@
   }
 
   function resetAsteroids() {
-    state.ship = { x: W / 2, y: H / 2, vx: 0, vy: 0, ang: -Math.PI / 2, invuln: 1.5, thrusting: false };
+    state.ship = { x: W / 2, y: H / 2, vx: 0, vy: 0, ang: -Math.PI / 2, invuln: 2.4, thrusting: false };
     state.bullets = [];
     state.particles = [];
     state.splinters = [];
     state.wave = 1;
     state.fireCd = 0;
-    spawnWave(4);
+    spawnWave(3);
   }
 
   function updateAsteroids(dt) {
@@ -421,11 +522,11 @@
     if (sh.invuln <= 0) {
       for (let ri = 0; ri < state.rocks.length; ri += 1) {
         const r = state.rocks[ri];
-        if (Math.hypot(sh.x - r.x, sh.y - r.y) < r.r + 7) {
+        if (Math.hypot(sh.x - r.x, sh.y - r.y) < r.r + 5) {
           const ox = sh.x, oy = sh.y;
           spawnParticles(ox, oy, "#ef4444", 18, 120);
           spawnSplinters(ox, oy, 10);
-          sh.x = W / 2; sh.y = H / 2; sh.vx = 0; sh.vy = 0; sh.invuln = 2.4;
+          sh.x = W / 2; sh.y = H / 2; sh.vx = 0; sh.vy = 0; sh.invuln = 3.0;
           triggerFogSurge("Ship shattered!", ox, oy);
           break;
         }
@@ -435,7 +536,7 @@
     if (state.rocks.length === 0) {
       state.wave += 1;
       state.miniScore += 100;
-      spawnWave(Math.min(8, 3 + state.wave));
+      spawnWave(Math.min(7, 2 + state.wave));
       showBanner("WAVE " + state.wave, "+100 shard bonus");
       sfxBanner();
     }
@@ -499,9 +600,9 @@
       ctx.lineTo(-5.5, 0);
       ctx.lineTo(-9, 7.5);
       ctx.closePath();
-      ctx.fillStyle = "#f3eadb";
+      ctx.fillStyle = state.awards.shards ? "#f5d27a" : "#f3eadb";
       ctx.fill();
-      ctx.strokeStyle = "#9a3412";
+      ctx.strokeStyle = state.awards.shards ? "#b45309" : "#9a3412";
       ctx.lineWidth = 1.4;
       ctx.stroke();
       ctx.restore();
@@ -513,10 +614,14 @@
   /* ---------------- TOWER CLIMBER ("Glass Ascent") ---------------- */
   function makePlatform(y, forceSolid) {
     const roll = Math.random();
-    const kind = forceSolid ? "solid" : roll < 0.16 ? "spring" : roll < 0.34 ? "fragile" : "solid";
-    const w = forceSolid ? 92 : kind === "spring" ? 56 : 58 + Math.random() * 20;
+    const climb = Math.min(1, state.maxAlt / 90);
+    const fragileChance = 0.06 + climb * 0.3;
+    const springChance = 0.14;
+    const kind = forceSolid ? "solid" : roll < springChance ? "spring" : roll < springChance + fragileChance ? "fragile" : "solid";
+    const w = forceSolid ? 110 : kind === "spring" ? 62 : 70 + Math.random() * 18 - climb * 22;
     const x = forceSolid ? (W - w) / 2 : 10 + Math.random() * (W - w - 20);
-    const move = !forceSolid && kind === "solid" && Math.random() < 0.22 ? (Math.random() < 0.5 ? -38 : 38) : 0;
+    const moveChance = 0.04 + climb * 0.26;
+    const move = !forceSolid && kind === "solid" && Math.random() < moveChance ? (Math.random() < 0.5 ? -34 : 34) : 0;
     return { x, y, w, h: 9, kind, vx: move, broken: false, scored: false };
   }
 
@@ -675,8 +780,8 @@
     if (cl) {
       const sy = cl.y - state.camY;
       ctx.save();
-      ctx.fillStyle = "#fff8ee";
-      ctx.shadowColor = "#f59e0b";
+      ctx.fillStyle = state.awards.climber ? "#fdba74" : "#fff8ee";
+      ctx.shadowColor = state.awards.climber ? "#f97316" : "#f59e0b";
       ctx.shadowBlur = 10;
       ctx.beginPath();
       ctx.arc(cl.x, sy, cl.r, 0, Math.PI * 2);
@@ -708,7 +813,8 @@
     state.chimeInputIdx = 0;
     state.chimeLitRune = -1;
     state.chimeLitTimer = 0;
-    state.chimePatience = 4.8;
+    state.chimePatience = 7.2;
+    state.mercyUsed = 0;
   }
 
   function lightRune(runeId, dur) {
@@ -731,7 +837,7 @@
     const r = CHIME_RUNES[runeId];
     if (runeId === expected) {
       state.chimeInputIdx += 1;
-      state.chimePatience = 4.8;
+      state.chimePatience = Math.max(5.6, 8.2 - state.chimeLevel * 0.16);
       state.miniScore += 15;
       state.streakSec = Math.min(20, state.streakSec + 0.8);
       if (r) spawnParticles(r.cx, r.cy, r.glow, 8, 65);
@@ -747,6 +853,14 @@
         sfxBanner();
         spawnParticles(W / 2, H / 2, "#fbbf24", 16, 110);
       }
+    } else if (state.mercyUsed < 2 && !state.hard) {
+      state.mercyUsed += 1;
+      if (r) spawnParticles(r.cx, r.cy, "#fbbf24", 10, 70);
+      showBanner("LISTEN AGAIN", "One free replay");
+      state.chimePhase = "pause";
+      state.chimeDemoTimer = 0.9;
+      state.chimeDemoIdx = 0;
+      state.chimeInputIdx = 0;
     } else {
       if (r) spawnParticles(r.cx, r.cy, "#ef4444", 14, 95);
       triggerFogSurge("Wrong chime!", r ? r.cx : W / 2, r ? r.cy : H / 2);
@@ -782,17 +896,24 @@
         if (state.chimeDemoIdx < state.chimeSeq.length) {
           lightRune(state.chimeSeq[state.chimeDemoIdx], 0.38);
           state.chimeDemoIdx += 1;
-          state.chimeDemoTimer = Math.max(0.42, 0.62 - state.chimeLevel * 0.025);
+          state.chimeDemoTimer = Math.max(0.46, 0.78 - state.chimeLevel * 0.03);
         } else {
           state.chimePhase = "input";
           state.chimeInputIdx = 0;
-          state.chimePatience = 4.8;
+          state.chimePatience = Math.max(5.6, 8.2 - state.chimeLevel * 0.16);
           markActivity();
         }
       }
     } else if (state.chimePhase === "input") {
       state.chimePatience -= dt;
-      if (state.chimePatience <= 0) {
+      if (state.chimePatience <= 0 && state.mercyUsed < 2 && !state.hard) {
+        state.mercyUsed += 1;
+        showBanner("LISTEN AGAIN", "One free replay");
+        state.chimePhase = "pause";
+        state.chimeDemoTimer = 0.9;
+        state.chimeDemoIdx = 0;
+        state.chimeInputIdx = 0;
+      } else if (state.chimePatience <= 0) {
         triggerFogSurge("Echo faded!", W / 2, H / 2);
         state.chimePhase = "pause";
         state.chimeDemoTimer = 1.05;
@@ -839,11 +960,13 @@
       }
       ctx.fillStyle = lit ? r.color : "rgba(42, 34, 28, 0.92)";
       ctx.strokeStyle = lit ? r.glow : r.color;
-      ctx.lineWidth = lit ? 3 : 1.8;
+      ctx.lineWidth = lit ? 3 : state.awards.echo ? 2.6 : 1.8;
+      if (state.awards.echo && !lit) ctx.setLineDash([4, 3]);
       ctx.beginPath();
       ctx.arc(r.cx, r.cy, 31, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      ctx.setLineDash([]);
       ctx.restore();
 
       ctx.fillStyle = lit ? "#0b0908" : "#f3eadb";
@@ -958,7 +1081,9 @@
     if (speedEl) {
       const sc = speedScale();
       const hardStall = state.hard && state.surgeTimer <= 0 && sc === 0;
-      speedEl.textContent = state.surgeTimer > 0
+      speedEl.textContent = state.saboteur && state.slipTimer > 0
+        ? "Fog: SLIP"
+        : state.surgeTimer > 0
         ? "Fog: SURGE"
         : hardStall
           ? "Mirror: STALLED"
@@ -972,6 +1097,8 @@
         statusEl.textContent = "Picture revealed. Press ] or Next for a fresh round.";
       } else if (!hooks.isRunning()) {
         statusEl.textContent = "Press P or Play to start the mirror & mini-game.";
+      } else if (state.saboteur) {
+        statusEl.textContent = "Saboteur: play to hold the fog. Guesser: watch the mirror and press R.";
       } else if (state.hard && speedScale() === 0) {
         statusEl.textContent = "Hard mode: stay active to clear the mirror!";
         statusEl.classList.add("is-surge");
@@ -1005,6 +1132,9 @@
 
     const live = hooks.isRunning() && !hooks.isRevealed() && !hooks.isGalleryOpen();
     if (live) {
+      state.playSec += dt;
+      if (state.slipTimer > 0) state.slipTimer = Math.max(0, state.slipTimer - dt);
+      updateGauntlet(dt);
       state.idleSec += dt;
       if (state.surgeTimer > 0) {
         state.surgeTimer = Math.max(0, state.surgeTimer - dt);
@@ -1015,6 +1145,9 @@
       else if (state.mode === "climber") updateClimber(dt);
       else updateChimes(dt);
       updateParticles(dt);
+      if (state.mode === "asteroids" && state.miniScore >= 400) unlockAward("shards");
+      if (state.mode === "climber" && state.maxAlt >= 50) unlockAward("climber");
+      if (state.mode === "chimes" && state.chimeLevel >= 6) unlockAward("echo");
     }
 
     ctx.save();
@@ -1025,6 +1158,13 @@
     if (state.mode === "asteroids") drawAsteroids();
     else if (state.mode === "climber") drawClimber();
     else drawChimes();
+    if (state.awards.trio) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.55)";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(2, 2, W - 4, H - 4);
+      ctx.restore();
+    }
     drawCrackFlash();
     drawBanner();
     ctx.restore();
@@ -1044,8 +1184,69 @@
     state.frameMsAvg = state.frameMsAvg ? state.frameMsAvg * 0.9 + elapsed * 0.1 : elapsed;
   }
 
+  const MODE_ORDER = ["asteroids", "climber", "chimes"];
+  const MODE_NAMES = { asteroids: "Mirror Shards", climber: "Glass Ascent", chimes: "Mirror Chimes" };
+  const GAUNTLET_SECONDS = 25;
+  const GAUNTLET_WARN = 3;
+
+  function nextGauntletMode() {
+    const i = MODE_ORDER.indexOf(state.mode);
+    return MODE_ORDER[(i + 1) % MODE_ORDER.length];
+  }
+
+  function switchModeKeepScore(nextMode) {
+    const keep = {
+      miniScore: state.miniScore,
+      streakSec: state.streakSec,
+      surgeCount: state.surgeCount,
+      playSec: state.playSec,
+      mercyUsed: state.mercyUsed,
+    };
+    setMode(nextMode, true);
+    state.miniScore = keep.miniScore;
+    state.streakSec = keep.streakSec;
+    state.surgeCount = keep.surgeCount;
+    state.playSec = keep.playSec;
+    state.mercyUsed = keep.mercyUsed;
+    state.gauntletSwitches += 1;
+    showBanner(MODE_NAMES[nextMode].toUpperCase(), "Gauntlet switch");
+    sfxBanner();
+    refreshHud();
+  }
+
+  function updateGauntlet(dt) {
+    if (!state.gauntlet || state.roundScored) return;
+    if (state.pendingPictureSwitch) {
+      state.gauntletTimer -= dt;
+      if (state.gauntletTimer <= 0) {
+        state.pendingPictureSwitch = false;
+        switchModeKeepScore(nextGauntletMode());
+        state.gauntletTimer = GAUNTLET_SECONDS;
+        state.gauntletWarn = false;
+      }
+      return;
+    }
+    state.gauntletTimer += dt;
+    const left = GAUNTLET_SECONDS - state.gauntletTimer;
+    if (!state.gauntletWarn && left <= GAUNTLET_WARN) {
+      state.gauntletWarn = true;
+      showBanner("GET READY", MODE_NAMES[nextGauntletMode()] + " in " + GAUNTLET_WARN + "s");
+      sfxBanner();
+    }
+    if (state.gauntletTimer >= GAUNTLET_SECONDS) {
+      state.gauntletTimer = 0;
+      state.gauntletWarn = false;
+      switchModeKeepScore(nextGauntletMode());
+    }
+  }
+
   function resetCurrentGame() {
     state.miniScore = 0;
+    state.playSec = 0;
+    state.gauntletTimer = 0;
+    state.gauntletWarn = false;
+    state.pendingPictureSwitch = false;
+    state.slipTimer = 0;
     state.streakSec = 0;
     state.surgeTimer = 0;
     state.surgeCount = 0;
@@ -1059,17 +1260,35 @@
     refreshHud();
   }
 
-  function setMode(nextMode) {
+  function setMode(nextMode, keepScore) {
     if (nextMode !== "asteroids" && nextMode !== "climber" && nextMode !== "chimes") return;
     state.mode = nextMode;
+    state.modesPlayed[nextMode] = true;
+    if (MODE_ORDER.every((m) => state.modesPlayed[m])) unlockAward("trio");
     if (tabAstBtn) tabAstBtn.setAttribute("aria-pressed", String(nextMode === "asteroids"));
     if (tabClimbBtn) tabClimbBtn.setAttribute("aria-pressed", String(nextMode === "climber"));
     if (tabChimeBtn) tabChimeBtn.setAttribute("aria-pressed", String(nextMode === "chimes"));
 
-    if (touchLeftBtn) touchLeftBtn.textContent = nextMode === "chimes" ? "◄ W" : "←";
-    if (touchRightBtn) touchRightBtn.textContent = nextMode === "chimes" ? "► E" : "→";
-    if (touchUpBtn) touchUpBtn.textContent = nextMode === "asteroids" ? "Thrust" : nextMode === "climber" ? "Hop" : "▲ N";
-    if (touchFireBtn) touchFireBtn.textContent = nextMode === "asteroids" ? "Fire" : nextMode === "climber" ? "Drop" : "▼ S";
+    const chimeTouch = [
+      [touchLeftBtn, "← A", "#3b82f6", "Sapphire rune (A / Left)"],
+      [touchRightBtn, "→ D", "#10b981", "Emerald rune (D / Right)"],
+      [touchUpBtn, "↑ W", "#f59e0b", "Amber rune (W / Up)"],
+      [touchFireBtn, "↓ S", "#ef4444", "Ruby rune (S / Down)"],
+    ];
+    if (nextMode === "chimes") {
+      for (const [btn, label, color, aria] of chimeTouch) {
+        if (!btn) continue;
+        btn.textContent = label;
+        btn.classList.add("chime-rune");
+        btn.style.setProperty("--rune", color);
+        btn.setAttribute("aria-label", aria);
+      }
+    } else {
+      if (touchLeftBtn) { touchLeftBtn.textContent = "←"; touchLeftBtn.classList.remove("chime-rune"); touchLeftBtn.style.removeProperty("--rune"); touchLeftBtn.setAttribute("aria-label", "Left"); }
+      if (touchRightBtn) { touchRightBtn.textContent = "→"; touchRightBtn.classList.remove("chime-rune"); touchRightBtn.style.removeProperty("--rune"); touchRightBtn.setAttribute("aria-label", "Right"); }
+      if (touchUpBtn) { touchUpBtn.textContent = nextMode === "asteroids" ? "Thrust" : "Hop"; touchUpBtn.classList.remove("chime-rune"); touchUpBtn.style.removeProperty("--rune"); }
+      if (touchFireBtn) { touchFireBtn.textContent = nextMode === "asteroids" ? "Fire" : "Drop"; touchFireBtn.classList.remove("chime-rune"); touchFireBtn.style.removeProperty("--rune"); }
+    }
 
     if (helpEl) {
       helpEl.textContent = nextMode === "asteroids"
@@ -1078,7 +1297,35 @@
           ? "A/D or ←/→ steer · W/↑/Space hop · S/↓ drop · 1/2/3 games · P play · R reveal · [/] prev/next"
           : "W/D/S/A or arrows (or tap runes) to echo chimes · 1/2/3 games · P play · R reveal · [/] prev/next";
     }
-    resetCurrentGame();
+    if (!keepScore) resetCurrentGame();
+    else {
+      if (state.mode === "asteroids") resetAsteroids();
+      else if (state.mode === "climber") resetClimber();
+      else resetChimes();
+    }
+  }
+
+  function setGauntlet(on) {
+    state.gauntlet = Boolean(on);
+    state.gauntletTimer = 0;
+    state.gauntletWarn = false;
+    state.pendingPictureSwitch = false;
+    if (gauntletBtn) {
+      gauntletBtn.setAttribute("aria-pressed", String(state.gauntlet));
+      gauntletBtn.textContent = state.gauntlet ? "Gauntlet on" : "Gauntlet off";
+    }
+    if (state.gauntlet && state.active) showBanner("GAUNTLET", "Games rotate every " + GAUNTLET_SECONDS + "s");
+  }
+
+  function setSaboteur(on) {
+    state.saboteur = Boolean(on);
+    state.slipTimer = 0;
+    if (saboteurBtn) {
+      saboteurBtn.setAttribute("aria-pressed", String(state.saboteur));
+      saboteurBtn.textContent = state.saboteur ? "Saboteur on" : "Saboteur off";
+    }
+    if (state.saboteur && state.active) showBanner("SABOTEUR", "Player keeps the fog · Guesser names it");
+    refreshHud();
   }
 
   function setSfx(on) {
@@ -1132,6 +1379,26 @@
     const guessBonus = Math.round((101 - pct) * 12);
     const baseTotal = guessBonus + state.miniScore;
     const total = state.hard ? Math.round(baseTotal * 1.5) : baseTotal;
+    if (state.surgeCount === 0 && state.playSec >= 8) unlockAward("unbroken");
+    if (pct < 30) unlockAward("glimpse");
+    if (state.gauntlet) unlockAward("gauntlet");
+    if (state.saboteur && pct < 40) unlockAward("saboteur");
+    if (state.saboteur) {
+      const guesserScore = guessBonus;
+      const fogScore = Math.round((100 - pct) * 14);
+      state.lastScore[state.mode] = guesserScore;
+      if (guesserScore > (state.best[state.mode] || 0)) {
+        state.best[state.mode] = guesserScore;
+        saveBest(state.best);
+      }
+      state.lastRoundSummary = "Guesser " + guesserScore + " · Saboteur " + fogScore + " (clarity " + pct + "%)";
+      if (statusEl) {
+        statusEl.classList.remove("is-surge");
+        statusEl.textContent = state.lastRoundSummary;
+      }
+      refreshHud();
+      return;
+    }
     state.lastScore[state.mode] = total;
     const prevBest = state.best[state.mode] || 0;
     let isBest = false;
@@ -1156,7 +1423,13 @@
 
   function onPictureChange() {
     if (!state.active) return;
+    const rotate = state.gauntlet;
     resetCurrentGame();
+    if (rotate) {
+      state.pendingPictureSwitch = true;
+      state.gauntletTimer = 2.4;
+      showBanner("GET READY", MODE_NAMES[nextGauntletMode()] + " next");
+    }
   }
 
   function handlesKey(event) {
@@ -1263,6 +1536,10 @@
     tabChimeBtn = document.getElementById("split-tab-chimes");
     sfxBtn = document.getElementById("split-sfx");
     hardBtn = document.getElementById("split-hard");
+    gauntletBtn = document.getElementById("split-gauntlet");
+    saboteurBtn = document.getElementById("split-saboteur");
+    awardsList = document.getElementById("split-awards-list");
+    awardsSummary = document.getElementById("split-awards-summary");
     touchLeftBtn = document.getElementById("split-touch-left");
     touchRightBtn = document.getElementById("split-touch-right");
     touchUpBtn = document.getElementById("split-touch-up");
@@ -1280,6 +1557,9 @@
     if (tabChimeBtn) tabChimeBtn.addEventListener("click", () => setMode("chimes"));
     if (sfxBtn) sfxBtn.addEventListener("click", () => setSfx(!state.sfxOn));
     if (hardBtn) hardBtn.addEventListener("click", () => setHard(!state.hard));
+    if (gauntletBtn) gauntletBtn.addEventListener("click", () => setGauntlet(!state.gauntlet));
+    if (saboteurBtn) saboteurBtn.addEventListener("click", () => setSaboteur(!state.saboteur));
+    renderAwards();
 
     bindTouchButton(touchLeftBtn, "left", 3);   // West
     bindTouchButton(touchRightBtn, "right", 1); // East
@@ -1289,12 +1569,52 @@
     setMode("asteroids");
   }
 
+  // Test/simulation hook: lets scripted bots read the mini-game world and step it deterministically.
+  function debugView() {
+    return {
+      ship: state.ship && Object.assign({}, state.ship),
+      rocks: state.rocks.map((r) => ({ x: r.x, y: r.y, vx: r.vx, vy: r.vy, r: r.r })),
+      climber: state.climber && Object.assign({}, state.climber),
+      platforms: state.platforms.map((p) => ({ x: p.x, y: p.y, w: p.w, kind: p.kind, vx: p.vx, broken: p.broken })),
+      camY: state.camY,
+    };
+  }
+  function simulate(seconds, bot, stepDt) {
+    const dt = stepDt || 1 / 60;
+    const steps = Math.round(seconds / dt);
+    const events = [];
+    let t = 0;
+    let firstSurge = null;
+    for (let i = 0; i < steps; i += 1) {
+      const before = state.surgeCount;
+      state.keys = Object.create(null);
+      if (bot) bot(debugView(), state.keys, t, dt);
+      state.playSec += dt;
+      state.idleSec += dt;
+      if (state.surgeTimer > 0) state.surgeTimer = Math.max(0, state.surgeTimer - dt);
+      if (state.mode === "asteroids") updateAsteroids(dt);
+      else if (state.mode === "climber") updateClimber(dt);
+      else updateChimes(dt);
+      updateParticles(dt);
+      t += dt;
+      if (state.surgeCount > before) {
+        if (firstSurge === null) firstSurge = t;
+        events.push(Number(t.toFixed(2)));
+      }
+    }
+    return { seconds, firstSurge, surges: events.length, surgeTimes: events, miniScore: state.miniScore, wave: state.wave, maxAlt: state.maxAlt, chimeLevel: state.chimeLevel };
+  }
+
   window.splitGame = {
+    debug: debugView,
+    simulate,
     init,
     setActive,
     setMode,
     setSfx,
     setHard,
+    setGauntlet,
+    setSaboteur,
     pressChimeRune,
     speedScale,
     handlesKey,
@@ -1305,6 +1625,12 @@
       mode: state.mode,
       hard: state.hard,
       sfxOn: state.sfxOn,
+      gauntlet: state.gauntlet,
+      saboteur: state.saboteur,
+      gauntletTimer: state.gauntletTimer,
+      playSec: state.playSec,
+      awards: Object.assign({}, state.awards),
+      slipTimer: state.slipTimer,
       miniScore: state.miniScore,
       lastScore: Object.assign({}, state.lastScore),
       best: Object.assign({}, state.best),
@@ -1319,6 +1645,7 @@
       chimeLevel: state.chimeLevel,
       chimePhase: state.chimePhase,
       chimeSeq: state.chimeSeq.slice(),
+      chimeInputIdx: state.chimeInputIdx,
       banner: state.banner.title,
       frameMsAvg: state.frameMsAvg,
     }),
