@@ -473,7 +473,16 @@ function glassRestart() {
   glassRevealMs = 0;
 }
 
-function glassTick(active, running) {
+function glassPushBack(percent) {
+  if (!glassPixels) return;
+  const amount = Math.max(1, Math.round(percent || 5));
+  glassPercent = Math.max(1, glassPercent - amount);
+  glassFade = GLASS_FADE_LAST;
+  glassRevealMs = 0;
+  glassPaint();
+}
+
+function glassTick(active, running, speedScale) {
   const now = performance.now();
   const dt = glassClock ? Math.min(0.1, (now - glassClock) / 1000) : 0;
   glassClock = now;
@@ -481,8 +490,9 @@ function glassTick(active, running) {
   glassTime += dt * GLASS_SPEED;
   let changed = false;
   let finished = false;
-  if (running) {
-    glassRevealMs += dt * 1000;
+  const scale = speedScale === undefined ? 1 : Math.max(0, speedScale);
+  if (running && scale > 0) {
+    glassRevealMs += dt * 1000 * scale;
     while (glassRevealMs >= GLASS_DRAW_MS) {
       glassRevealMs -= GLASS_DRAW_MS;
       if (!glassForward()) {

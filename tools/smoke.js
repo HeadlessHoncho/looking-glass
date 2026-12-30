@@ -161,6 +161,17 @@ function serve() {
       await ev("reveal()");
       check(await ev("revealed") === false, mode + ": Reveal again puts the fog back");
 
+      await ev("document.getElementById('split-toggle').click()");
+      await sleep(250);
+      check(await ev("window.splitGame && window.splitGame.getState().active === true && !document.getElementById('split-panel').hidden") === true, mode + ": Split Gaze toggles on");
+      await ev("window.splitGame.setMode('climber')");
+      await sleep(150);
+      check(await ev("window.splitGame.getState().mode === 'climber'") === true, mode + ": Split Gaze switches to Glass Ascent");
+      await ev("window.splitGame.setMode('asteroids')");
+      await ev("document.getElementById('split-toggle').click()");
+      await sleep(150);
+      check(await ev("window.splitGame.getState().active === false && document.getElementById('split-panel').hidden") === true, mode + ": Split Gaze toggles off");
+
       const before = await ev("index");
       await ev("document.getElementById('next').click()");
       await sleep(1200);
