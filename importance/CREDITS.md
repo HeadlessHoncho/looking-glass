@@ -2,7 +2,7 @@
 
 The code is under the MIT license. These photographs are not. Each resized copy in `pictures/` keeps the license in this table. CC BY and CC BY-SA photographs stay under that license, with the photographer named here. CC0 and public-domain photographs are listed that way too.
 
-`mirror.png` is the frame drawn for this page.
+The mirror, background stone wall, lower frame lip, and tapestry banner artwork (`mirror.png`, `mirror.webp`, `mirror-frame.png`, `mirror-frame.webp`, `tapestry.png`, `tapestry.webp`, and the derived `tapestry-warp.js`) were created by **Daniel R. Gross (HeadlessHoncho), AI-assisted generation**, and are covered by the repository's [MIT License](../LICENSE).
 
 **Changes made:** each photograph was resized for the game, encoded into `importance/sources.js` for offline playback, and displayed in the browser through an animated fog-and-reveal filter (and cropped to fit the oval mirror unless Autoscale is on).
 
