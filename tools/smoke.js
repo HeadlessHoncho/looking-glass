@@ -1,9 +1,10 @@
 // Local smoke test for Looking Glass. No install and no CI workflow.
 // Needs Node 22 or newer and Google Chrome or Chromium.
 //
-//   node tools/smoke.js
+//   node tools/smoke.js [--browser=chrome|webkit|firefox]
 //
 // Optional: CHROME=/path/to/chrome node tools/smoke.js
+// --browser=webkit or --browser=firefox uses Playwright if installed.
 //
 // It opens Play.html over http and from file://, checks that the deck loads,
 // and checks Play, Stop, Reveal, Next, and the Add Images page.
@@ -64,7 +65,126 @@ function serve() {
   return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
 }
 
+function parseBrowserArg() {
+  for (let i = 2; i < process.argv.length; i += 1) {
+    const a = process.argv[i];
+    if (a.startsWith("--browser=")) return a.slice("--browser=".length).toLowerCase();
+    if (a === "--browser" && process.argv[i + 1]) return process.argv[i + 1].toLowerCase();
+  }
+  return "chrome";
+}
+
+async function runPlaywrightSmoke(browserName, httpPort) {
+  let pw;
+  try {
+    pw = require("playwright");
+  } catch (e) {
+    console.error("Playwright is required for --browser=" + browserName + " (npm install playwright).");
+    process.exit(1);
+  }
+  const bt = browserName === "webkit" ? pw.webkit : browserName === "firefox" ? pw.firefox : null;
+  if (!bt) {
+    console.error("Unsupported --browser=" + browserName + " (use chrome, webkit, or firefox).");
+    process.exit(1);
+  }
+  let failures = 0;
+  const check = (ok, label) => {
+    console.log((ok ? "ok   " : "FAIL ") + label);
+    if (!ok) failures += 1;
+  };
+  const encode = (payload) => "#deck=" + Buffer.from(JSON.stringify(payload)).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const browser = await bt.launch();
+  try {
+    for (const mode of ["http", "subpath"]) {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      await ctx.addInitScript(() => {
+        try { localStorage.setItem("looking-glass-howto-seen", "1"); } catch (e) {}
+      });
+      const page = await ctx.newPage();
+      const errs = [];
+      page.on("pageerror", (e) => errs.push(e.message));
+      const url = mode === "http"
+        ? "http://127.0.0.1:" + httpPort + "/Play.html"
+        : "http://127.0.0.1:" + httpPort + "/looking-glass/Play.html";
+      await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30000 });
+      let ready = false;
+      try {
+        await page.waitForFunction(() => typeof glassReady === "function" && glassReady() && !!current(), { timeout: 20000 });
+        ready = true;
+      } catch {}
+      check(ready, browserName + " " + mode + ": the mirror is ready");
+      const deckLen = await page.evaluate(() => deck.length);
+      check(deckLen === 56, browserName + " " + mode + ": deck has 56 pictures (saw " + deckLen + ")");
+      await page.click("#play");
+      await sleep(200);
+      check(await page.textContent("#play") === "Playing", browserName + " " + mode + ": Play starts the round");
+      await page.click("#stop");
+      await page.click("#reveal");
+      await sleep(150);
+      check(await page.textContent("#reveal") === "Revealed", browserName + " " + mode + ": Reveal shows the picture");
+      await page.click("#reveal");
+      await page.click("#split-toggle");
+      await sleep(200);
+      check(await page.evaluate(() => !document.getElementById("split-panel").hidden), browserName + " " + mode + ": Split Gaze toggles on");
+      await page.click("#split-tab-climber");
+      await sleep(100);
+      await page.click("#split-tab-chimes");
+      await sleep(100);
+      check(await page.evaluate(() => window.splitGame.getState().mode === "chimes"), browserName + " " + mode + ": Split Gaze switches mini-games");
+      check(await page.evaluate(() => document.querySelectorAll("#split-awards-list li").length === 8), browserName + " " + mode + ": Split Gaze lists 8 trophies");
+      await page.click("#split-toggle");
+
+      // Private mode (throwing localStorage)
+      const pCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      await pCtx.addInitScript(() => {
+        const fail = () => { throw new DOMException("The operation is insecure.", "SecurityError"); };
+        Object.defineProperty(window, "localStorage", {
+          get: () => ({ getItem: fail, setItem: fail, removeItem: fail, clear: fail, key: fail, length: 0 }),
+          configurable: true,
+        });
+      });
+      const pPage = await pCtx.newPage();
+      const pErrs = [];
+      pPage.on("pageerror", (e) => pErrs.push(e.message));
+      await pPage.goto(url, { waitUntil: "domcontentloaded", timeout: 30000 });
+      let privReady = false;
+      try {
+        await pPage.waitForFunction(() => typeof glassReady === "function" && glassReady(), { timeout: 15000 });
+        privReady = true;
+      } catch {}
+      check(privReady && pErrs.length === 0, browserName + " " + mode + ": works with throwing localStorage (private mode)");
+      await pCtx.close();
+
+      // External shared deck consent
+      const deckHash = encode({ v: 1, t: "Test", u: [["https://images.example.org/a.jpg", "x"]] });
+      await page.goto("about:blank");
+      await page.goto(url + deckHash, { waitUntil: "domcontentloaded", timeout: 30000 });
+      await sleep(1500);
+      const gateText = await page.evaluate(() => { const g = document.getElementById("lg-deck-gate"); return g && !g.hidden ? g.innerText : ""; });
+      check(/images\.example\.org/.test(gateText), browserName + " " + mode + ": outside shared deck asks for consent");
+      check(errs.length === 0, browserName + " " + mode + ": no page errors" + (errs.length ? ": " + errs.join(" | ") : ""));
+      await ctx.close();
+    }
+  } finally {
+    await browser.close();
+  }
+  return failures;
+}
+
 (async () => {
+  const browserName = parseBrowserArg();
+  if (browserName !== "chrome") {
+    const server = await serve();
+    const httpPort = server.address().port;
+    const failures = await runPlaywrightSmoke(browserName, httpPort);
+    server.close();
+    if (failures) {
+      console.error(failures + " check(s) failed");
+      process.exit(1);
+    }
+    console.log("all checks passed");
+    return;
+  }
   const chromePath = findChrome();
   if (!chromePath) {
     console.error("Chrome was not found. Set CHROME to the browser executable.");
