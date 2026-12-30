@@ -1,80 +1,125 @@
 # Looking Glass
 
-This is Grok's working fork of [Fourier Pictionary](https://github.com/HeadlessHoncho/fourier-pictionary). Releases stay on Fourier Pictionary. New work lands here.
+**Can you tell what it is before the fog clears?** Looking Glass is a free picture-guessing game in your browser. A hidden picture slowly rises out of the fog inside an old mirror, and you try to name it as early as you can.
 
-The same steps are in `START HERE.txt`, which is included in the download.
+## [▶ Play now](https://headlesshoncho.github.io/looking-glass/)
 
-Play online: <https://headlesshoncho.github.io/looking-glass/>
+No account, no download, and no tracking. It works on desktop and on phones.
 
-## Open it
+[![The ornate mirror in Looking Glass, with Hokusai's Great Wave partly emerging from the fog](docs/media/hero.webp)](https://headlesshoncho.github.io/looking-glass/)
 
-Double-click `RUN ME_THIS_ONE_IGNORE_THE_OTHER_FILES_AND_CLICK_HERE_DAD.html`. That opens the game. Click Play. The picture comes out of the fog inside the mirror.
+Looking Glass grew out of [Fourier Pictionary](https://github.com/HeadlessHoncho/fourier-pictionary).
 
-Manage images turns each picture on or off, removes one, and sets its answer. On has a light edge. Off stays lit, and only its thumbnail fades. Remove asks for a second click, and a removed example stays in the list as Put back. While that list is open, the button says Close images. Example pictures turns off every picture that came with the game, and those thumbnails fade. If nothing is left on, the mirror goes dark and the page says every picture is turned off. Add group stays dim until the name is new, and Enter adds the collection. A half-typed answer or group name stays in its box when that list updates. Each collection can be included or excluded. Include has a light edge, and Exclude stays lit. Add Images, at the bottom right, brings in a picture from this computer. The answer is typed there too. Remove on that page stays lit, and the picture leaves only on the second click. Check “create fourier sequence?” or “create circle sequence?” when you want that animation saved. Reveal shows the picture with the fog gone, and shows the answer. The button says Revealed until you click it again, which puts the fog back.
+## A round
 
-The fifty photographs are in `importance/pictures/`. Their licenses and photographers are in `importance/CREDITS.md` and the in-game `credits.html` page (see also `THIRD_PARTY_NOTICES.md`). The code is MIT. The photographs keep their own licenses. `mirror.png` is the frame. User-added images stay local in your browser and are never uploaded.
+Press **Play** and watch. The picture takes about 40 seconds to come into full view. **Stop** pauses the round, **Step forward** and **Step back** move through it, and **Shuffle** changes the order. Once you know the answer, press **Reveal** to clear the fog. If the picture has an answer set, it appears on the tapestry below the mirror. Press **Next** or **Previous** to change pictures.
 
-## Get it
+<img src="docs/media/reveal.gif" width="480" alt="Animation of The Great Wave rising out of the fog in the mirror">
 
-This repository has no releases of its own. Download it from GitHub, or clone it.
+<sub>Sped-up animation. A normal round takes about 40 seconds.</sub>
 
-1. Open <https://github.com/HeadlessHoncho/looking-glass>.
-2. Click the green **Code** button, then click **Download ZIP**. Wait until the download finishes.
-3. If the browser warns you about the download, choose Keep. That choice is sometimes under the three dots, or under More actions.
-4. Open your Downloads folder. Right-click `looking-glass-main.zip`. Click Extract All. Click Extract.
-5. Open the folder that opens, then open the `looking-glass-main` folder inside it.
-6. Double-click `RUN ME_THIS_ONE_IGNORE_THE_OTHER_FILES_AND_CLICK_HERE_DAD.html`. On Windows, you can double-click `Play.bat` instead.
-7. The game opens in the browser. Click Play.
+## Ways to play
 
-From a clone of this repository, open the same file or `Play.html`. `Add.html` opens the add-pictures page.
+### Daily Mirror
 
-The pictures and the compiled engine are in the download. (Note: `installer/build-release.ps1` uses Windows-only IExpress to build a setup `.exe`, so the setup `.exe` and Start menu shortcuts still need a check on Windows.) A browser is enough to play, and no server is needed. On Windows, `Play.bat` opens the game in Edge, Chrome, or Firefox. If none of those is found, it offers to install Microsoft Edge. Rebuilding the engine needs Rust and the `wasm32-unknown-unknown` target.
+One picture a day, with a category hint if you need it. Say when you recognize it, then record whether you got it. Your browser keeps your streak and stats, and you can share a result without spoiling the picture.
 
-## Play
+<img src="docs/media/daily-mirror.webp" width="480" alt="Daily Mirror open at the start of a round">
 
-1. The game starts in the mirror. The picture is hidden in fog.
-2. Click Play. The important parts come out of the fog first. It stops when the picture is whole.
-3. Click Next for another picture. Click Previous to go back. Both are dim when only one picture is on.
-4. Click Stop to pause. Stop is dim when the round is not running. Click Play to go on from the same place. While it is running, that button says Playing, and clicking it again pauses. When the picture is whole, it says Replay, and the next click starts again from the beginning. The space bar does the same thing as Play and Stop.
-5. Click Step forward or Step back to move one clear step. Step back is dim at the first step, and Step forward is dim when the picture is whole. The buttons are a column on the brick to the right of the mirror.
-6. Click Reveal. The fog goes away and the button says Revealed. When the picture has a name, it is scorched into the tapestry, bent along the sag and the wrinkles. Click Revealed to put the fog back. The answer hides again.
-7. Click Shuffle to change the order of the pictures. It is dim when only one picture is on.
-8. Click Manage images. Each picture has On, Off, Remove, and a box for the answer. On has a light edge. Off stays lit, and only its thumbnail fades. Remove changes to Remove now, and the picture leaves on that second click. A removed example stays in the list as Put back. Click Close images to put the list away. Example pictures turns off every picture that came with the game, and those thumbnails fade. If nothing is left on, the mirror goes dark and the page says every picture is turned off. Add group stays dim until the name is new, and Enter adds the collection. A half-typed answer or group name stays in its box when that list updates. A collection button says Include or Exclude. Include has a light edge, and Exclude stays lit. Check a collection on a picture to put that picture in it.
-9. To add a photo of your own, click Add Images. Click Choose pictures and pick a photo. Type an answer if you want one. Leave both sequence boxes empty. Click Add to the game. Then click Open the game. A picture already added on this computer is listed there too. Remove stays lit, and the picture leaves only on the second click.
-10. The box "create fourier sequence?" saves a drawing sequence. The box "create circle sequence?" saves a circle sequence. Check a box when you want that, then click Add to the game. Saving one of those can take a few minutes. With both boxes empty, the photo is used in the mirror.
-11. Click Autoscale to fit a wide picture entirely inside the oval. That button says Autoscale on while it is set, and Autoscale off otherwise. Click Graphics to hide or show the mirror and the banner. It says Graphics on or Graphics off. Both stay lit, so they do not look like a button that cannot be clicked.
+### Split Gaze
 
-## Split Gaze mode
+Play a small game beside the mirror: **Mirror Shards** (an Asteroids-style shooter), **Glass Ascent** (a tower climber), or **Mirror Chimes** (a memory game). Staying in the game speeds up the reveal. A crash, a fall, or a missed chime pushes the picture back into the fog. There is also a **Hard** mode, a **Gauntlet** that switches between the three games, and **Saboteur**, where one person plays the mini-game to hold back the fog while another tries to guess. Playing earns trophies, and some of them unlock new looks. Phones get touch buttons.
 
-Click **Split Gaze** to play a self-drawn canvas mini-game alongside the mirror while the picture rises from the fog (off by default):
+<img src="docs/media/split-gaze.webp" width="480" alt="Split Gaze running the Glass Ascent climber beside the Mona Lisa">
 
-- **Mirror Shards** (`1`): an Asteroids-style shooter — rotate, thrust, and blast splitting shards across progressive waves.
-- **Glass Ascent** (`2`): a vertical tower climber — steer between solid, spring, crumbling, and moving platforms as the shaft scrolls upward.
-- **Mirror Chimes** (`3`): a reflection-matching rhythm & memory game — listen/watch the stained-glass rune sequence and echo it back with keys, touch buttons, or direct canvas taps.
+### Party mode
 
-Surviving and scoring in the mini-game speeds up the mirror reveal (up to 1.5×). Crashing, falling, or missing a chime triggers a **Fog Surge** with a brief crack flash & shake that pushes the reveal back 5%, stalls it for 2.2s, and costs 60 points. Optional **SFX** (self-synthesized WebAudio blips, muted by default) and **Hard** mode (mirror stalls if you stop playing, heavier Fog Surge, 1.5× score) live right in the Split Gaze header. Press **Reveal** (`R`) when you recognize the picture to lock in your combined score; per-game last and best scores are tracked separately and saved in your browser.
+Gather 2 to 6 teams around one screen. Each team has a buzzer, every round has an optional timer, and buzzing in early is worth more points.
 
-While Split Gaze is on, **WASD** or **Arrow keys** and **Space** / **J** control the mini-game (touch buttons are provided on phones), **1** / **2** / **3** switch mini-games, **P** plays or pauses the round, **R** reveals, and **[** / **]** switch pictures.
+<img src="docs/media/party.webp" width="480" alt="Party mode with three teams, one of which has buzzed in">
 
-- **Mirror Chimes touch labels** match the rune hints: **↑ W** (amber), **→ D** (emerald), **↓ S** (ruby), and **← A** (sapphire), colored like the runes.
-- **Gauntlet** rotates Mirror Shards → Glass Ascent → Mirror Chimes every 25 seconds, and also after each new picture, with a short **GET READY** warning before each switch. The mini-game score carries across switches.
-- **Saboteur** is a local two-player twist. One player plays the mini-game to keep the fog thick: steady play slows the reveal (down to about 0.3×). A crash, fall, or missed chime makes the fog slip, clearing 6% and speeding the reveal to 1.6× for a moment, which helps the other player, who watches the mirror and presses Reveal. At the guess, the status shows both a Guesser score (early guesses score more) and a Saboteur score (thicker fog scores more).
-- **Trophies** are saved in `localStorage` (`looking-glass-split-awards-v1`) and listed in a small panel under the mini-game: Unbroken Glass, Early Glimpse, Shard Ace (unlocks a gilded ship), High Climber (unlocks an ember climber), Echo Keeper (unlocks prism runes), Gauntlet Runner, Fog Keeper, and Triple Gaze (unlocks a mirror sheen).
+### Epicycles
 
-Difficulty ramps over time or height: Mirror Shards rocks start slow and speed up over about 75 seconds, Glass Ascent adds fragile, narrow, and moving platforms as you climb, and Mirror Chimes gives two free replays per round before a miss causes a Fog Surge (none in Hard mode). Scripted casual bots had a median time to first Fog Surge of about 35 s (Shards), 33 s (Ascent), and 39 s (Chimes).
+Under **More… → Fog Settings**, choose **Epicycles** and spinning Fourier circles will trace the picture's outline. **Epicycles (Light)** is a simpler version for slower devices. The same settings let you change the reveal speed, the thickness of the fog, and the order in which the picture appears.
 
-## Remove it
+<img src="docs/media/epicycles.webp" width="480" alt="Fourier circles tracing the outline of The Great Wave">
 
-Delete the folder you extracted or cloned. If you installed an older release with the setup program, click the Start button, type Uninstall Fourier, and click Uninstall Fourier Pictionary. That removes the Start menu shortcuts and the installed copy.
+### Share Deck
 
-The game plays in the mirror. Under **More… → Fog Settings**, you can also switch the Reveal Style to **Epicycles** (or **Epicycles (Light)** for slower devices): rotating Fourier circles trace the picture's outline in a glowing ghost line while the fog thins slowly behind it.
+Choose which pictures to use in **Manage images**, then open **More… → Share Deck** to turn that selection into a link. You can also make a deck from up to 24 HTTPS image links. If someone opens a link with pictures from other websites, the game lists those sites and asks before loading anything.
 
-The game plays in the mirror. Play walks the picture out of the fog, about forty seconds, then holds. Step back and Step forward land on the next fully clear step. Step back stays dim on the first step, and Step forward stays dim when the picture is whole. Reveal shows the picture with the fog gone, and shows the answer when one is set. Click it again to put the fog back. The game never shows a file name.
+<img src="docs/media/share-deck.webp" width="480" alt="The Share a Custom Deck dialog">
 
-Pictures can be turned on or off from Manage images. Previous and Next move through the ones that are on, and wrap around. They are dim when only one picture is on. Play starts the round. While it is running, that button says Playing, and clicking it again pauses. When the picture is whole, it says Replay, and the next click starts again from the beginning. Stop pauses, and it is dim when the round is not running. Shuffle reorders the pictures that are on, and it is dim when only one is on. The space bar starts the round and pauses it, the same as Play and Stop. It does not press whichever button was clicked last. Space is left alone while typing.
+### More things you can change
 
-`Add.html` adds pictures to the pool. Each one is shown beside a drawing at 500 transformations. Check “create fourier sequence?” to store that sequence. Check “create circle sequence?” to store the circle sequence. Both boxes start clear. A picture left with both clear is used in the mirror. The sequence frames are PNG for now. Nothing is published.
+- **Your own pictures:** Open **More… → Add Images** (or [Add.html](Add.html)) to add pictures from your device. They stay in your browser. **Manage images** lets you turn pictures on or off, remove them, set answers, and sort them into groups. In the add screen, ticking **create fourier sequence?** or **create circle sequence?** saves a drawing animation instead; that can take a few minutes.
+- **Display and sound:** **Autoscale** fits the whole picture inside the mirror, and **Graphics** hides or shows the mirror artwork. Sound is off until you turn it on. The game also respects your system's reduced-motion setting.
+- **Graphics card:** The fog is drawn with WebGL when available and falls back to Canvas 2D when it isn't.
 
-The included pool has six public-domain pictures, each at 90 transformations. Credits are in `CREDITS.md`. The MIT license covers the code only.
+## Keyboard shortcuts
 
-`fourier/fourier_line.py` is the same contour process. It needs Python 3, numpy, and Pillow.
+| Key | Normal play |
+| --- | --- |
+| <kbd>Space</kbd> | Play or pause |
+| <kbd>←</kbd> / <kbd>→</kbd> | Previous / next picture |
+| <kbd>↑</kbd> / <kbd>↓</kbd> | Step reveal forward / back |
+| <kbd>R</kbd> | Reveal the picture, or put the fog back |
+| <kbd>S</kbd> | Shuffle |
+| <kbd>D</kbd> | Open Daily Mirror |
+| <kbd>P</kbd> | Turn Party mode on or off |
+| <kbd>1</kbd>–<kbd>6</kbd> | Buzz in for that team in Party mode |
+| <kbd>M</kbd> | Turn sound on or off |
+| <kbd>?</kbd> | Show or hide the shortcut list |
+| <kbd>Esc</kbd> | Close a dialog, menu, or panel |
+
+| Key | Split Gaze |
+| --- | --- |
+| <kbd>A</kbd> / <kbd>D</kbd> or <kbd>←</kbd> / <kbd>→</kbd> | Steer, turn, or echo a chime |
+| <kbd>W</kbd> / <kbd>↑</kbd>, <kbd>S</kbd> / <kbd>↓</kbd> | Thrust, hop, drop, or echo a chime |
+| <kbd>Space</kbd> / <kbd>J</kbd> / <kbd>Z</kbd> | Fire, hop, or echo a chime |
+| <kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> | Mirror Shards / Glass Ascent / Mirror Chimes |
+| <kbd>P</kbd> | Play or pause the mirror and the mini-game |
+| <kbd>[</kbd> / <kbd>]</kbd> | Previous / next picture |
+| <kbd>R</kbd> | Reveal the picture and lock in your score |
+
+While Split Gaze is on, Party mode teams can still buzz in with the on-screen buttons. Shortcuts don't fire while you're typing in a text field.
+
+## Play offline or run locally
+
+After you visit the [live demo](https://headlesshoncho.github.io/looking-glass/), your browser saves the game for offline play, including each picture you view. In browsers that support it, you can also install the game as an app.
+
+To keep a full copy on your computer, download and extract this repository:
+
+1. [Download the ZIP](https://github.com/HeadlessHoncho/looking-glass/archive/refs/heads/main.zip), or use **Code → Download ZIP** on GitHub.
+2. Extract the whole ZIP. On Windows, right-click it and choose **Extract All**.
+3. Open `Play.html` in your browser. Opening it directly as a `file://` page works, with no server and no internet connection needed.
+
+You can also clone it:
+
+```sh
+git clone https://github.com/HeadlessHoncho/looking-glass.git
+cd looking-glass
+```
+
+Then open `Play.html`, or serve the folder locally to use the installable app and offline caching:
+
+```sh
+python3 -m http.server 8000
+```
+
+and go to <http://localhost:8000/>.
+
+**Windows:** `Play.bat` opens the game in Edge, Chrome, or Firefox. If none of those is found, it offers to install Microsoft Edge. There are no releases of this repository yet. `installer/build-release.ps1` uses Windows-only IExpress to build a setup `.exe`, and that setup program and its Start menu shortcuts still need a check on Windows. The same quick instructions are in `START HERE.txt`.
+
+To remove a downloaded copy, delete its folder. If you installed the game with the setup program, open the Start menu, type **Uninstall Fourier**, and choose **Uninstall Fourier Pictionary**. That removes the Start menu shortcuts and the installed copy.
+
+## Credits and licenses
+
+- The code is under the [MIT License](LICENSE).
+- The photographs are from Wikimedia Commons and keep their own licenses, mostly Creative Commons. Each photographer, license, and source is listed in [importance/CREDITS.md](importance/CREDITS.md). The six public-domain artworks are listed in [CREDITS.md](CREDITS.md).
+- The mirror, frame, stone wall, and tapestry artwork were made by Daniel R. Gross with AI assistance.
+- See the [online credits page](https://headlesshoncho.github.io/looking-glass/credits.html) (also under **More… → Credits** in the game) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for privacy and trademark notices.
+
+## Contributing
+
+Bug reports, ideas, and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to run the tests and send a change.

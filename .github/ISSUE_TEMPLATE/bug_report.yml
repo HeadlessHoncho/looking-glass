@@ -1,0 +1,42 @@
+name: Bug report
+description: Tell us about something that isn't working
+title: "[Bug]: "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the game
+        2. Click ...
+        3. See the error
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did you play?
+      options:
+        - Live demo (GitHub Pages)
+        - Downloaded copy (Play.html)
+        - Installed app or Windows installer
+        - Local development copy
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and device
+      placeholder: For example, Firefox on Windows 11, or Safari on iPhone
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or error messages
+      description: Paste screenshots here if you have them. Please leave out any private information.
