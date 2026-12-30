@@ -40,7 +40,9 @@ $names = @(
   "RUN ME_THIS_ONE_IGNORE_THE_OTHER_FILES_AND_CLICK_HERE_DAD.html",
   "importance\CREDITS.md",
   "importance\sources.js",
-  "importance\tapestry-warp.js"
+  "importance\tapestry-warp.js",
+  "importance\mirror-1792.webp",
+  "importance\tapestry-1080.webp"
 )
 
 # The mirror art may be PNG, WebP, or both. Copy whichever files are present,
