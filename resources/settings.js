@@ -3,11 +3,12 @@
   "use strict";
 
   const STORAGE_KEY = "looking-glass-mirror-settings-v1";
-  const DEFAULTS = { speed: "normal", density: "classic", order: "classic" };
+  const DEFAULTS = { speed: "normal", density: "classic", order: "classic", style: "fog" };
   const LABELS = {
     speed: { slow: "Slow", normal: "Normal", fast: "Fast", blitz: "Blitz" },
     density: { light: "Light Mist", classic: "Classic Fog", deep: "Deep Shroud" },
     order: { classic: "Classic", reverse: "Reverse", center: "Center Bloom", scatter: "Scatter" },
+    style: { fog: "Classic Fog", epicycle: "Epicycles", "epicycle-lite": "Epicycles (Light)" },
   };
 
   let state = Object.assign({}, DEFAULTS);
@@ -23,6 +24,7 @@
           if (LABELS.speed[parsed.speed]) state.speed = parsed.speed;
           if (LABELS.density[parsed.density]) state.density = parsed.density;
           if (LABELS.order[parsed.order]) state.order = parsed.order;
+          if (LABELS.style[parsed.style]) state.style = parsed.style;
         }
       }
     } catch (e) {}
@@ -34,12 +36,13 @@
 
   function apply() {
     if (typeof glassSetOptions === "function") glassSetOptions(state);
+    if (window.LookingGlassEpicycle) window.LookingGlassEpicycle.setStyle(state.style);
     updateBadge();
     syncChips();
   }
 
   function isDefault() {
-    return state.speed === DEFAULTS.speed && state.density === DEFAULTS.density && state.order === DEFAULTS.order;
+    return state.speed === DEFAULTS.speed && state.density === DEFAULTS.density && state.order === DEFAULTS.order && state.style === DEFAULTS.style;
   }
 
   function updateBadge() {
@@ -53,6 +56,7 @@
     const parts = [];
     if (state.speed !== DEFAULTS.speed) parts.push(LABELS.speed[state.speed]);
     if (state.density !== DEFAULTS.density) parts.push(LABELS.density[state.density]);
+    if (state.style !== DEFAULTS.style) parts.push(LABELS.style[state.style]);
     if (state.order !== DEFAULTS.order) parts.push(LABELS.order[state.order]);
     badgeEl.textContent = parts.join(" · ");
     badgeEl.hidden = false;
@@ -112,6 +116,14 @@
         '<div id="lg-settings-modal" role="dialog" aria-modal="true" aria-labelledby="lg-set-title">' +
         '  <h2 id="lg-set-title">Mirror Settings</h2>' +
         '  <p class="lg-set-sub">Tune the fog, speed, and how the picture rises out of the mirror.</p>' +
+        '  <div class="lg-set-group">' +
+        '    <span class="lg-set-label">Reveal Style</span>' +
+        '    <div class="lg-set-chips">' +
+        '      <button type="button" data-group="style" data-val="fog">Classic Fog</button>' +
+        '      <button type="button" data-group="style" data-val="epicycle">Epicycles</button>' +
+        '      <button type="button" data-group="style" data-val="epicycle-lite">Epicycles (Light)</button>' +
+        '    </div>' +
+        '  </div>' +
         '  <div class="lg-set-group">' +
         '    <span class="lg-set-label">Reveal Speed</span>' +
         '    <div class="lg-set-chips">' +
