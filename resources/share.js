@@ -177,8 +177,8 @@
             const parts = lines[i].split("|");
             const u = (parts[0] || "").trim();
             const ans = parts.slice(1).join("|").trim();
-            if (/^https:\/\//i.test(u)) {
-              urls.push(ans ? [u, ans] : [u]);
+            if (safeHttpsUrl(u)) {
+              urls.push(ans ? [safeHttpsUrl(u).href, ans] : [safeHttpsUrl(u).href]);
             }
           }
           payload.u = urls;
@@ -239,6 +239,106 @@
     if (backdropEl) backdropEl.hidden = true;
   }
 
+
+  function safeHttpsUrl(value) {
+    if (typeof value !== "string") return null;
+    try {
+      const url = new URL(value.trim());
+      if (url.protocol !== "https:") return null;
+      if (url.username || url.password) return null;
+      return url;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function cleanAnswer(value) {
+    if (typeof value !== "string") return "";
+    return value.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 80);
+  }
+
+  let gateEl = null;
+  let gateResolve = null;
+
+  function closeGate(answer) {
+    if (gateEl) gateEl.hidden = true;
+    const resolve = gateResolve;
+    gateResolve = null;
+    if (resolve) resolve(answer);
+  }
+
+  // Ask before a shared link loads pictures from other websites.
+  function confirmExternalDeck(title, hosts, count) {
+    injectStylesAndUI();
+    if (!gateEl) {
+      const style = document.createElement("style");
+      style.id = "lg-deck-gate-styles";
+      style.textContent = [
+        "#lg-deck-gate { position: fixed; z-index: 55; inset: 0; background: rgba(7, 6, 5, 0.82); display: flex; align-items: center; justify-content: center; padding: 16px; }",
+        "#lg-deck-gate[hidden] { display: none; }",
+        "#lg-deck-gate .gate { width: min(480px, 100%); max-height: 90vh; overflow-y: auto; box-sizing: border-box; background: #16110d; border: 1px solid #9a3412; border-radius: 10px; padding: 20px 22px; color: #f3eadb; font: 15px/1.45 'Segoe UI', sans-serif; box-shadow: 0 18px 48px rgba(0,0,0,0.78); }",
+        "#lg-deck-gate h2 { font-family: Palatino, 'Palatino Linotype', serif; margin: 0 0 8px; font-size: 24px; color: #fff8ee; }",
+        "#lg-deck-gate p { margin: 0 0 10px; color: #e7d8c2; }",
+        "#lg-deck-gate ul { margin: 0 0 12px; padding-left: 20px; color: #fff8ee; word-break: break-all; }",
+        "#lg-deck-gate .gate-title { color: #c9b79a; font-size: 13px; }",
+        "#lg-deck-gate .gate-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }",
+        "#lg-deck-gate .gate-cancel { background: #3b2f26; }",
+      ].join("\n");
+      document.head.appendChild(style);
+      gateEl = document.createElement("div");
+      gateEl.id = "lg-deck-gate";
+      gateEl.hidden = true;
+      document.body.appendChild(gateEl);
+    }
+    if (gateResolve) closeGate(false);
+    gateEl.textContent = "";
+    const box = document.createElement("div");
+    box.className = "gate";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-labelledby", "lg-deck-gate-title");
+    const h = document.createElement("h2");
+    h.id = "lg-deck-gate-title";
+    h.textContent = "Open a shared deck?";
+    const p = document.createElement("p");
+    p.textContent = "This deck was made by someone else and loads " + count + " image" + (count === 1 ? "" : "s") + " from:";
+    const ul = document.createElement("ul");
+    hosts.forEach(function (host) {
+      const li = document.createElement("li");
+      li.textContent = host;
+      ul.appendChild(li);
+    });
+    const note = document.createElement("p");
+    note.textContent = "Those sites will see your browser connect to them, and Looking Glass cannot check what the images show. Only load it if you trust whoever sent the link.";
+    const t = document.createElement("p");
+    t.className = "gate-title";
+    t.textContent = title ? "Deck name: " + title : "";
+    const actions = document.createElement("div");
+    actions.className = "gate-actions";
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "gate-cancel";
+    cancel.setAttribute("data-gate-cancel", "");
+    cancel.textContent = "Don't load it";
+    const ok = document.createElement("button");
+    ok.type = "button";
+    ok.textContent = "Load it";
+    cancel.addEventListener("click", function () { closeGate(false); });
+    ok.addEventListener("click", function () { closeGate(true); });
+    actions.appendChild(cancel);
+    actions.appendChild(ok);
+    box.appendChild(h);
+    box.appendChild(p);
+    box.appendChild(ul);
+    box.appendChild(note);
+    if (title) box.appendChild(t);
+    box.appendChild(actions);
+    gateEl.appendChild(box);
+    gateEl.hidden = false;
+    cancel.focus();
+    return new Promise(function (resolve) { gateResolve = resolve; });
+  }
+
   function loadRemoteImageAsEntry(url, answer, idx) {
     return new Promise(function (resolve) {
       const img = new Image();
@@ -291,6 +391,35 @@
     const data = decodeDeckHash(hash);
     if (!data) return false;
     injectStylesAndUI();
+
+    // Work out which external images the link asks for, and ask first.
+    const external = [];
+    if (Array.isArray(data.u)) {
+      data.u.slice(0, 24).forEach(function (pair, i) {
+        const raw = Array.isArray(pair) ? pair[0] : pair;
+        const url = safeHttpsUrl(raw);
+        if (!url) return;
+        external.push({ url: url.href, host: url.host, answer: cleanAnswer(Array.isArray(pair) ? pair[1] : ""), i: i });
+      });
+    }
+    if (external.length) {
+      const hosts = [];
+      external.forEach(function (item) { if (hosts.indexOf(item.host) < 0) hosts.push(item.host); });
+      const title = typeof data.t === "string" ? cleanAnswer(data.t).slice(0, 60) : "";
+      const ok = await confirmExternalDeck(title, hosts, external.length);
+      if (!ok) {
+        if (location.hash.startsWith(HASH_PREFIX)) {
+          try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+        }
+        return false;
+      }
+    }
+
+    // Daily Mirror pins one picture; a shared deck leaves that mode.
+    if (window.LookingGlassDaily && window.LookingGlassDaily.isActive && window.LookingGlassDaily.isActive()) {
+      window.LookingGlassDaily.exitDaily();
+    }
+
     restoreAnswers();
 
     const pics = window.LG_API.getPictures();
@@ -302,7 +431,7 @@
       for (let i = 0; i < data.b.length; i += 1) {
         const item = data.b[i];
         const idx = Array.isArray(item) ? Number(item[0]) : Number(item);
-        const ans = Array.isArray(item) && typeof item[1] === "string" ? item[1] : null;
+        const ans = Array.isArray(item) && typeof item[1] === "string" ? cleanAnswer(item[1]) : null;
         if (Number.isInteger(idx) && idx >= 0 && idx < pics.length) {
           if (ans !== null) {
             savedAnswers.push({ entry: pics[idx], answer: pics[idx].answer || "" });
@@ -313,13 +442,10 @@
       }
     }
 
-    if (Array.isArray(data.u) && data.u.length) {
+    if (external.length) {
       const loaded = await Promise.all(
-        data.u.slice(0, 24).map(function (pair, i) {
-          const u = Array.isArray(pair) ? pair[0] : pair;
-          const a = Array.isArray(pair) ? pair[1] : "";
-          if (typeof u !== "string" || !/^https:\/\//i.test(u)) return Promise.resolve(null);
-          return loadRemoteImageAsEntry(u, a, i);
+        external.map(function (item) {
+          return loadRemoteImageAsEntry(item.url, item.answer, item.i);
         })
       );
       for (let i = 0; i < loaded.length; i += 1) {
@@ -335,7 +461,7 @@
     deck.length = 0;
     for (let i = 0; i < nextDeck.length; i += 1) deck.push(nextDeck[i]);
 
-    document.getElementById("share-banner-title").textContent = data.t || "Shared Deck";
+    document.getElementById("share-banner-title").textContent = (typeof data.t === "string" && cleanAnswer(data.t)) || "Shared Deck";
     document.getElementById("share-banner-count").textContent = nextDeck.length + " picture" + (nextDeck.length === 1 ? "" : "s");
     bannerEl.hidden = false;
     window.LG_API.showIndex(0);
