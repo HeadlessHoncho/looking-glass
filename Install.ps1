@@ -28,6 +28,7 @@ $names = @(
   "resources\glass.js",
   "resources\split.js",
   "resources\daily.js",
+  "resources\audio.js",
   "RUN ME_THIS_ONE_IGNORE_THE_OTHER_FILES_AND_CLICK_HERE_DAD.html",
   "importance\CREDITS.md",
   "importance\sources.js",

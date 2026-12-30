@@ -194,6 +194,7 @@
     <div class="row">
       <button id="autoscale" type="button" aria-pressed="false">Autoscale off</button>
       <button id="graphics" type="button" aria-pressed="true">Graphics on</button>
+      <button id="sound-btn" type="button" aria-pressed="false" title="Toggle sound (M)">Sound off</button>
       <button id="split-toggle" type="button" aria-pressed="false" title="Split Gaze: play a mini-game while the picture clears">Split Gaze off</button>
     </div>
     <div id="corner">
@@ -2306,6 +2307,7 @@ function play() {
     glassRevealMs = 0;
     glassPaint();
     describe();
+    lgEmit("play", { mode });
     return;
   }
   if (mode === "pieces") {
@@ -2367,6 +2369,7 @@ function stop() {
   paused = true;
   if (mode === "mirror") glassRevealMs = 0;
   describe();
+  lgEmit("stop", { mode });
 }
 
 function paintClear() {
@@ -2489,6 +2492,7 @@ function onGameKey(event) {
   else if (event.key === "r" || event.key === "R") click("reveal");
   else if (event.key === "s" || event.key === "S") click("shuffle");
   else if (event.key === "d" || event.key === "D") click("daily-btn");
+  else if (event.key === "m" || event.key === "M") click("sound-btn");
   else if (event.key === "Escape" && galleryEl.classList.contains("open")) click("pictures");
 }
 
@@ -3180,5 +3184,6 @@ loadAdded().then(async () => {
 });
 </script>
 <script src="resources/daily.js"></script>
+<script src="resources/audio.js"></script>
 </body>
 </html>

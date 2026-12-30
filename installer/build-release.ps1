@@ -17,7 +17,7 @@ $names = @(
   "Play.bat", "Install.ps1", "Uninstall.ps1",
   "README.md", "START HERE.txt", "CREDITS.md", "credits.html", "THIRD_PARTY_NOTICES.md", "LICENSE",
   "resources\pool.js", "resources\pack.js", "resources\engine.js", "resources\circles.js",
-  "resources\glass.js", "resources\split.js", "resources\daily.js", "resources\frame.png", "resources\tapestry.png",
+  "resources\glass.js", "resources\split.js", "resources\daily.js", "resources\audio.js", "resources\frame.png", "resources\tapestry.png",
   "RUN ME_THIS_ONE_IGNORE_THE_OTHER_FILES_AND_CLICK_HERE_DAD.html",
   "importance\CREDITS.md",
   "importance\sources.js",

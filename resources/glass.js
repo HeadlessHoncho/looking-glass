@@ -487,7 +487,8 @@ function glassTick(active, running, speedScale) {
   const dt = glassClock ? Math.min(0.1, (now - glassClock) / 1000) : 0;
   glassClock = now;
   if (!active || !glassPixels) return "";
-  glassTime += dt * GLASS_SPEED;
+  const reducedMotion = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reducedMotion) glassTime += dt * GLASS_SPEED;
   let changed = false;
   let finished = false;
   const scale = speedScale === undefined ? 1 : Math.max(0, speedScale);
@@ -502,7 +503,7 @@ function glassTick(active, running, speedScale) {
       changed = true;
     }
   }
-  if (glassAtEnd() && !running && !finished) return "";
+  if ((glassAtEnd() && !running && !finished) || (reducedMotion && !changed && !finished)) return "";
   // Nothing is visible while the tab is hidden. The clock and the reveal still
   // advance, and the next tick after the tab is shown paints the current state.
   if (typeof document !== "undefined" && document.hidden) {
