@@ -10,7 +10,7 @@
   header { position: absolute; z-index: 4; top: 0; left: 0; right: 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; padding: 10px 16px; pointer-events: none; }
   body:not(.adding) #title, body:not(.adding) #which, body:not(.adding) #status { display: none; }
   body.adding header { position: static; background: transparent; display: block; padding: 22px 20px 0; max-width: 980px; margin: 0 auto; pointer-events: auto; }
-  body.adding #status, body.adding #which, body.adding #answer, body.adding #pictures, body.adding #add-images { display: none; }
+  body.adding #status, body.adding #which, body.adding #answer, body.adding #pictures, body.adding #add-images, body.adding #credits { display: none; }
   body.needs-note:not(.adding) #status { display: block; position: fixed; z-index: 6; left: 0; right: 220px; top: 30%; text-align: center; color: #f3eadb; pointer-events: none; }
   h1 { font-family: Palatino, "Palatino Linotype", serif; font-weight: 600; font-size: 28px; margin: 0 12px 0 0; }
   p { margin: 0; }
@@ -28,14 +28,14 @@
     12% { opacity: 1; filter: brightness(1.5); }
     100% { opacity: 0.1; filter: brightness(1); }
   }
-  button:focus-visible, #add-images:focus-visible, a:focus-visible { outline: 2px solid #f3eadb; outline-offset: 2px; }
-  button, #add-images { font: inherit; background: #9a3412; color: #fff8ee; border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; text-decoration: none; }
+  button:focus-visible, #add-images:focus-visible, #credits:focus-visible, a:focus-visible { outline: 2px solid #f3eadb; outline-offset: 2px; }
+  button, #add-images, #credits { font: inherit; background: #9a3412; color: #fff8ee; border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; text-decoration: none; }
   button:disabled { background: #6b5c50; cursor: default; }
   #game-view { position: relative; height: 100vh; overflow: hidden; }
   #stage { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: max(100vw, calc(100vh * 1792 / 1008)); height: max(100vh, calc(100vw * 1008 / 1792)); }
   #side { position: absolute; z-index: 9; right: 1.1vw; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: stretch; gap: 18px; }
   #side .row, #corner { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
-  #side button, #side #add-images { white-space: nowrap; text-align: center; padding: 7px 12px; }
+  #side button, #side #add-images, #side #credits { white-space: nowrap; text-align: center; padding: 7px 12px; }
   #play.is-running, #pictures.is-open, #reveal.is-revealed,
   #autoscale[aria-pressed="true"], #graphics[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #fff8ee; }
   #pictures { display: grid; }
@@ -109,7 +109,7 @@
     }
     #side { position: static; transform: none; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 8px; padding: 10px 8px 4px; width: 100%; box-sizing: border-box; background: transparent; }
     #side .row, #corner { flex-direction: row; flex-wrap: wrap; justify-content: center; }
-    #side button, #side #add-images { padding: 7px 10px; }
+    #side button, #side #add-images, #side #credits { padding: 7px 10px; }
     /* The buttons are under the list now, so the list stops above them. */
     #gallery { top: 0; right: 0; bottom: auto; max-height: calc(100% - 240px); padding-bottom: 12px; }
     /* While the list is open the buttons go back to the bottom, so the list can stop above them. */
@@ -170,6 +170,7 @@
     <div id="corner">
       <button id="pictures" type="button" aria-expanded="false"><span class="when-closed">Manage images</span><span class="when-open" aria-hidden="true">Close images</span></button>
       <a id="add-images" href="Add.html">Add Images</a>
+      <a id="credits" href="credits.html">Credits</a>
     </div>
   </div>
   <div id="gallery"></div>
@@ -190,7 +191,7 @@
   <p id="add-status">No pictures added from here yet.</p>
   <h2 id="added-heading" hidden>Pictures added on this computer</h2>
   <div class="added" id="added"></div>
-  <p><a href="Play.html">Open the game</a></p>
+  <p><a href="Play.html">Open the game</a> &middot; <a href="credits.html">Credits &amp; Licenses</a></p>
   <input id="files" type="file" accept="image/*" multiple>
 </main>
 <script src="resources/pool.js"></script>

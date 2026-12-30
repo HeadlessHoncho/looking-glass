@@ -18,6 +18,8 @@ $names = @(
   "README.md",
   "START HERE.txt",
   "CREDITS.md",
+  "credits.html",
+  "THIRD_PARTY_NOTICES.md",
   "LICENSE",
   "resources\pool.js",
   "resources\pack.js",
