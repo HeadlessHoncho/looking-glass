@@ -301,6 +301,7 @@
   <input id="files" type="file" accept="image/*" multiple>
 </main>
 <script src="resources/pool.js"></script>
+<script src="resources/decks.js"></script>
 <script src="resources/engine.js"></script>
 <script src="resources/circles.js"></script>
 <script src="resources/glass.js"></script>
@@ -2737,6 +2738,33 @@ async function buildScenes() {
     applyMeta(entry);
     scenes.push(entry);
   }
+  await buildThemedDecks(isFile);
+}
+
+let themedEntries = [];
+
+async function buildThemedDecks(isFile) {
+  const specs = Array.isArray(window.THEMED_DECKS) ? window.THEMED_DECKS : [];
+  if (isFile && specs.length && !window.THEMED_DECK_SOURCES) {
+    await loadScriptOnce("decks/sources.js");
+  }
+  const embedded = window.THEMED_DECK_SOURCES || null;
+  themedEntries = specs.map((item) => {
+    const entry = {
+      id: item.id,
+      example: true,
+      jpeg: "",
+      src: (embedded && embedded[item.src]) ? embedded[item.src] : item.src,
+      w: 2,
+      h: 2,
+      rgba: "",
+      terms: 90,
+      answer: item.answer || "",
+      groups: Array.isArray(item.groups) ? item.groups.slice() : [],
+    };
+    applyMeta(entry);
+    return entry;
+  });
 }
 
 const PACK_STUBS = [
@@ -2769,7 +2797,7 @@ function assemblePictures() {
     entry.groups = pictureGroups(entry);
     return entry;
   });
-  pictures = scenes.concat(packEntries, mine);
+  pictures = scenes.concat(packEntries, themedEntries, mine);
 }
 
 function blobUrl(encoded, type) {
@@ -2818,8 +2846,9 @@ let thumbsWarming = false;
 async function warmThumbs() {
   if (thumbsWarming) return;
   thumbsWarming = true;
-  for (let i = 0; i < scenes.length; i += 1) {
-    const entry = scenes[i];
+  const list = scenes.concat(themedEntries);
+  for (let i = 0; i < list.length; i += 1) {
+    const entry = list[i];
     const id = pictureId(entry);
     if (thumbs[id] || (!entry.jpeg && !entry.src)) continue;
     const url = entry.jpeg ? blobUrl(entry.jpeg, "image/jpeg") : entry.src;

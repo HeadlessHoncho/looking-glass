@@ -161,12 +161,12 @@
           const items = [];
           for (let i = 0; i < deck.length; i += 1) {
             const pIdx = deck[i];
-            if (pIdx < 56 && pics[pIdx]) {
+            if (pics[pIdx] && pics[pIdx].example) {
               const ans = (pics[pIdx].answer || "").trim();
               items.push(ans ? [pIdx, ans] : pIdx);
             }
           }
-          payload.b = items.slice(0, 56);
+          payload.b = items;
           document.getElementById("share-builtin-summary").textContent =
             "Encodes " + payload.b.length + " active built-in picture" + (payload.b.length === 1 ? "" : "s") +
             " (plus any custom answers you set in Manage images).";

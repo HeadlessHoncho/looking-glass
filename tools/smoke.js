@@ -162,7 +162,7 @@ function serve() {
       }
       check(ready, mode + ": the mirror is ready");
       const deck = await ev("deck.length");
-      check(deck === 56, mode + ": deck has 56 pictures (saw " + deck + ")");
+      check(deck === 92, mode + ": deck has 92 pictures (56 core + 36 themed; saw " + deck + ")");
 
       await ev("play()");
       await sleep(800);
@@ -272,10 +272,18 @@ function serve() {
       await sleep(3500);
       const gate = await ev("(() => { const g = document.getElementById('lg-deck-gate'); return g && !g.hidden ? g.innerText : ''; })()");
       check(/made by someone else/.test(gate) && /images\.example\.org/.test(gate) && !/example\.com/.test(gate) && /<b>Deck<\/b>/.test(gate), mode + ": an outside shared deck asks first and lists its https hosts");
-      check(await ev("!window.LookingGlassShare.isActive() && deck.length === 56 && !document.querySelector('#lg-deck-gate b')") === true, mode + ": nothing loads before consent and the deck name is plain text");
+      check(await ev("!window.LookingGlassShare.isActive() && deck.length === 92 && !document.querySelector('#lg-deck-gate b')") === true, mode + ": nothing loads before consent and the deck name is plain text");
       await ev("document.querySelector('#lg-deck-gate [data-gate-cancel]').click()");
       await sleep(300);
-      check(await ev("window.LookingGlassKeys.openDialogId() === null && !window.LookingGlassShare.isActive() && deck.length === 56") === true, mode + ": declining a shared deck keeps the normal deck");
+      check(await ev("window.LookingGlassKeys.openDialogId() === null && !window.LookingGlassShare.isActive() && deck.length === 92") === true, mode + ": declining a shared deck keeps the normal deck");
+
+      const hasThemes = await ev("(() => { const g = knownGroups(); return ['Famous Paintings','Animals','Landmarks'].every(n => g.includes(n)); })()");
+      check(hasThemes === true, mode + ": themed decks (Famous Paintings, Animals, Landmarks) are registered");
+      await ev("(() => { groupsOff.add('Animals'); refreshGameKeepingPlace(); })()");
+      const afterOff = await ev("deck.length");
+      check(afterOff === 80, mode + ": excluding Animals themed deck drops deck to 80 (saw " + afterOff + ")");
+      await ev("(() => { groupsOff.delete('Animals'); refreshGameKeepingPlace(); })()");
+      check(await ev("deck.length") === 92, mode + ": re-including Animals themed deck restores deck to 92");
 
       const errs = logs.filter((line) => !/added\.js|favicon|icon\.svg|images\.example\.org/.test(line));
       check(errs.length === 0, mode + ": no unexpected errors" + (errs.length ? ": " + errs.join(" | ") : ""));

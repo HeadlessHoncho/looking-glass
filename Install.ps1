@@ -24,6 +24,7 @@ $names = @(
   "manifest.webmanifest",
   "sw.js",
   "resources\pool.js",
+  "resources\decks.js",
   "resources\pack.js",
   "resources\engine.js",
   "resources\circles.js",
@@ -40,6 +41,7 @@ $names = @(
   "RUN ME_THIS_ONE_IGNORE_THE_OTHER_FILES_AND_CLICK_HERE_DAD.html",
   "importance\CREDITS.md",
   "importance\sources.js",
+  "decks\sources.js",
   "importance\tapestry-warp.js",
   "importance\mirror-1792.webp",
   "importance\tapestry-1080.webp"
@@ -52,6 +54,7 @@ $art = @("importance\mirror", "importance\mirror-frame", "importance\tapestry")
 New-Item -ItemType Directory -Force -Path $Destination | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $Destination "resources") | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $Destination "importance") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $Destination "decks") | Out-Null
 
 $sourceFull = [IO.Path]::GetFullPath($Source)
 $destFull = [IO.Path]::GetFullPath($Destination)
