@@ -64,44 +64,63 @@ function glassCanStep(dir) {
 }
 
 function glassBlur(src, width, height, radius) {
+  // Separable box blur with a running sum along each line. The window holds the
+  // same clamped samples as before, added in the same order, so the result is
+  // identical, but the cost no longer grows with the radius.
   const span = radius * 2 + 1;
   const horizontal = new Float32Array(src.length);
   const vertical = new Float32Array(src.length);
+  const clampX = new Int32Array(width + span);
+  for (let k = 0; k < width + span; k += 1) clampX[k] = Math.min(width - 1, Math.max(0, k - radius));
   for (let y = 0; y < height; y += 1) {
     const row = y * width;
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    for (let k = 0; k < span; k += 1) {
+      const i = (row + clampX[k]) * 3;
+      r += src[i];
+      g += src[i + 1];
+      b += src[i + 2];
+    }
     for (let x = 0; x < width; x += 1) {
-      let r = 0;
-      let g = 0;
-      let b = 0;
-      for (let offset = -radius; offset <= radius; offset += 1) {
-        const xx = Math.min(width - 1, Math.max(0, x + offset));
-        const i = (row + xx) * 3;
-        r += src[i];
-        g += src[i + 1];
-        b += src[i + 2];
-      }
       const o = (row + x) * 3;
       horizontal[o] = r / span;
       horizontal[o + 1] = g / span;
       horizontal[o + 2] = b / span;
+      if (x + 1 < width) {
+        const out = (row + clampX[x]) * 3;
+        const inn = (row + clampX[x + span]) * 3;
+        r += src[inn] - src[out];
+        g += src[inn + 1] - src[out + 1];
+        b += src[inn + 2] - src[out + 2];
+      }
     }
   }
+  const clampY = new Int32Array(height + span);
+  for (let k = 0; k < height + span; k += 1) clampY[k] = Math.min(height - 1, Math.max(0, k - radius));
   for (let x = 0; x < width; x += 1) {
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    for (let k = 0; k < span; k += 1) {
+      const i = (clampY[k] * width + x) * 3;
+      r += horizontal[i];
+      g += horizontal[i + 1];
+      b += horizontal[i + 2];
+    }
     for (let y = 0; y < height; y += 1) {
-      let r = 0;
-      let g = 0;
-      let b = 0;
-      for (let offset = -radius; offset <= radius; offset += 1) {
-        const yy = Math.min(height - 1, Math.max(0, y + offset));
-        const i = (yy * width + x) * 3;
-        r += horizontal[i];
-        g += horizontal[i + 1];
-        b += horizontal[i + 2];
-      }
       const o = (y * width + x) * 3;
       vertical[o] = r / span;
       vertical[o + 1] = g / span;
       vertical[o + 2] = b / span;
+      if (y + 1 < height) {
+        const out = (clampY[y] * width + x) * 3;
+        const inn = (clampY[y + span] * width + x) * 3;
+        r += horizontal[inn] - horizontal[out];
+        g += horizontal[inn + 1] - horizontal[out + 1];
+        b += horizontal[inn + 2] - horizontal[out + 2];
+      }
     }
   }
   return vertical;
@@ -180,8 +199,8 @@ function glassNoise(x, y, z) {
 function glassFillFog() {
   glassFogW = Math.max(2, Math.ceil(GLASS_W / GLASS_SCALE));
   glassFogH = Math.max(2, Math.ceil(GLASS_H / GLASS_SCALE));
-  if (!glassFog || glassFog.length !== glassFogW * glassFogH * 3) {
-    glassFog = new Uint8ClampedArray(glassFogW * glassFogH * 3);
+  if (!glassFog || glassFog.length !== glassFogW * glassFogH) {
+    glassFog = new Uint8ClampedArray(glassFogW * glassFogH);
   }
   const t = glassTime;
   for (let y = 0; y < glassFogH; y += 1) {
@@ -200,10 +219,8 @@ function glassFillFog() {
       if (light < 0) light = 0;
       if (light > 1) light = 1;
       const gray = 107 - light * 88;
-      const o = (y * glassFogW + x) * 3;
+      const o = y * glassFogW + x;
       glassFog[o] = gray;
-      glassFog[o + 1] = gray;
-      glassFog[o + 2] = gray;
     }
   }
 }
@@ -213,6 +230,7 @@ function glassFit() {
     glassCover = 1;
     glassCoverX = 0;
     glassCoverY = 0;
+    glassBuildTables();
     return;
   }
   // Height always fills the oval, which crops pictures wider than the hole.
@@ -224,11 +242,70 @@ function glassFit() {
     glassCover = fitW;
     glassCoverX = 0;
     glassCoverY = (GLASS_H - glassH * fitW) / 2;
+    glassBuildTables();
     return;
   }
   glassCover = fitH;
   glassCoverX = (GLASS_W - glassW * fitH) / 2;
   glassCoverY = 0;
+  glassBuildTables();
+}
+
+// Per-column and per-row lookups for glassPaint. They depend only on the
+// picture size and the fit, so they are rebuilt in glassFit instead of being
+// recomputed for every pixel of every frame.
+var glassMapX = null;
+var glassMapY = null;
+var glassFogX0 = null;
+var glassFogX1 = null;
+var glassFogTx = null;
+var glassFogY0 = null;
+var glassFogY1 = null;
+var glassFogTy = null;
+
+function glassBuildTables() {
+  const fogW = Math.max(2, Math.ceil(GLASS_W / GLASS_SCALE));
+  const fogH = Math.max(2, Math.ceil(GLASS_H / GLASS_SCALE));
+  if (!glassMapX || glassMapX.length !== GLASS_W) {
+    glassMapX = new Int32Array(GLASS_W);
+    glassFogX0 = new Int32Array(GLASS_W);
+    glassFogX1 = new Int32Array(GLASS_W);
+    glassFogTx = new Float64Array(GLASS_W);
+    glassMapY = new Int32Array(GLASS_H);
+    glassFogY0 = new Int32Array(GLASS_H);
+    glassFogY1 = new Int32Array(GLASS_H);
+    glassFogTy = new Float64Array(GLASS_H);
+  }
+  const maxX = fogW - 1;
+  const maxY = fogH - 1;
+  for (let x = 0; x < GLASS_W; x += 1) {
+    const ix = (x - glassCoverX) / glassCover;
+    glassMapX[x] = !glassW || ix < 0 || ix >= glassW ? -1 : ix | 0;
+    const fx = x / GLASS_SCALE;
+    let x0 = fx | 0;
+    let tx = fx - x0;
+    if (x0 >= maxX) {
+      x0 = maxX;
+      tx = 0;
+    }
+    glassFogX0[x] = x0;
+    glassFogX1[x] = x0 === maxX ? maxX : x0 + 1;
+    glassFogTx[x] = tx;
+  }
+  for (let y = 0; y < GLASS_H; y += 1) {
+    const iy = (y - glassCoverY) / glassCover;
+    glassMapY[y] = !glassH || iy < 0 || iy >= glassH ? -1 : (iy | 0) * glassW;
+    const fy = y / GLASS_SCALE;
+    let y0 = fy | 0;
+    let ty = fy - y0;
+    if (y0 >= maxY) {
+      y0 = maxY;
+      ty = 0;
+    }
+    glassFogY0[y] = y0 * fogW;
+    glassFogY1[y] = (y0 === maxY ? maxY : y0 + 1) * fogW;
+    glassFogTy[y] = ty;
+  }
 }
 
 function glassAt(x, y) {
@@ -282,6 +359,7 @@ function glassPrepare(bytes, width, height, seedText) {
 
 function glassPaint() {
   if (!glassPixels || !glassImage) return;
+  if (!glassMapX) glassBuildTables();
   glassFillFog();
   const n = glassW * glassH;
   const elite = glassBands[Math.min(glassPercent, 7)];
@@ -291,57 +369,45 @@ function glassPaint() {
   const prevTail = prev > 7 ? glassBands[107 - prev] : n;
   const fadeNum = glassFade + 1;
   const keepFog = GLASS_FADE_COUNT - fadeNum;
+  const arrivedFull = fadeNum === GLASS_FADE_COUNT;
   const out = glassImage.data;
-  const maxX = glassFogW - 1;
-  const maxY = glassFogH - 1;
+  const fog = glassFog;
+  const pixels = glassPixels;
+  const rankOf = glassRank;
   for (let y = 0, i = 0; y < GLASS_H; y += 1) {
-    const fy = y / GLASS_SCALE;
-    let y0 = fy | 0;
-    let ty = fy - y0;
-    if (y0 >= maxY) {
-      y0 = maxY;
-      ty = 0;
-    }
-    const y1 = y0 === maxY ? maxY : y0 + 1;
-    const row0 = y0 * glassFogW;
-    const row1 = y1 * glassFogW;
+    const ty = glassFogTy[y];
     const sty = 1 - ty;
+    const row0 = glassFogY0[y];
+    const row1 = glassFogY1[y];
+    const mapY = glassMapY[y];
     for (let x = 0; x < GLASS_W; x += 1, i += 1) {
       const d = i * 4;
-      const at = glassAt(x, y);
-      const s = at < 0 ? 0 : at * 4;
-      const rank = at < 0 ? n : glassRank[at];
+      const mapX = glassMapX[x];
+      const at = mapX < 0 || mapY < 0 ? -1 : mapY + mapX;
+      const rank = at < 0 ? n : rankOf[at];
       const arrived = at >= 0 && (rank < elite || rank >= tail);
       const held = at >= 0 && (rank < prevElite || rank >= prevTail);
-      if (held || (arrived && fadeNum === GLASS_FADE_COUNT)) {
-        out[d] = glassPixels[s];
-        out[d + 1] = glassPixels[s + 1];
-        out[d + 2] = glassPixels[s + 2];
+      if (held || (arrived && arrivedFull)) {
+        const s = at * 4;
+        out[d] = pixels[s];
+        out[d + 1] = pixels[s + 1];
+        out[d + 2] = pixels[s + 2];
       } else {
-        const fx = x / GLASS_SCALE;
-        let x0 = fx | 0;
-        let tx = fx - x0;
-        if (x0 >= maxX) {
-          x0 = maxX;
-          tx = 0;
-        }
-        const x1 = x0 === maxX ? maxX : x0 + 1;
+        // The fog is gray, so all three channels are the same and one blend is enough.
+        const tx = glassFogTx[x];
         const stx = 1 - tx;
-        const i00 = (row0 + x0) * 3;
-        const i10 = (row0 + x1) * 3;
-        const i01 = (row1 + x0) * 3;
-        const i11 = (row1 + x1) * 3;
-        const fr = glassFog[i00] * stx * sty + glassFog[i10] * tx * sty + glassFog[i01] * stx * ty + glassFog[i11] * tx * ty;
-        const fg = glassFog[i00 + 1] * stx * sty + glassFog[i10 + 1] * tx * sty + glassFog[i01 + 1] * stx * ty + glassFog[i11 + 1] * tx * ty;
-        const fb = glassFog[i00 + 2] * stx * sty + glassFog[i10 + 2] * tx * sty + glassFog[i01 + 2] * stx * ty + glassFog[i11 + 2] * tx * ty;
+        const x0 = glassFogX0[x];
+        const x1 = glassFogX1[x];
+        const fr = fog[row0 + x0] * stx * sty + fog[row0 + x1] * tx * sty + fog[row1 + x0] * stx * ty + fog[row1 + x1] * tx * ty;
         if (arrived) {
-          out[d] = (glassPixels[s] * fadeNum + fr * keepFog) / GLASS_FADE_COUNT;
-          out[d + 1] = (glassPixels[s + 1] * fadeNum + fg * keepFog) / GLASS_FADE_COUNT;
-          out[d + 2] = (glassPixels[s + 2] * fadeNum + fb * keepFog) / GLASS_FADE_COUNT;
+          const s = at * 4;
+          out[d] = (pixels[s] * fadeNum + fr * keepFog) / GLASS_FADE_COUNT;
+          out[d + 1] = (pixels[s + 1] * fadeNum + fr * keepFog) / GLASS_FADE_COUNT;
+          out[d + 2] = (pixels[s + 2] * fadeNum + fr * keepFog) / GLASS_FADE_COUNT;
         } else {
           out[d] = fr;
-          out[d + 1] = fg;
-          out[d + 2] = fb;
+          out[d + 1] = fr;
+          out[d + 2] = fr;
         }
       }
       out[d + 3] = 255;
@@ -427,6 +493,12 @@ function glassTick(active, running) {
     }
   }
   if (glassAtEnd() && !running && !finished) return "";
+  // Nothing is visible while the tab is hidden. The clock and the reveal still
+  // advance, and the next tick after the tab is shown paints the current state.
+  if (typeof document !== "undefined" && document.hidden) {
+    if (finished) return "end";
+    return changed ? "step" : "";
+  }
   glassPaint();
   if (finished) return "end";
   return changed ? "step" : "";
