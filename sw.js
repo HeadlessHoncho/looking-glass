@@ -1,5 +1,5 @@
 /* Looking Glass offline cache service worker. */
-const CACHE_NAME = "looking-glass-v1";
+const CACHE_NAME = "looking-glass-v2";
 const ASSETS = [
   "./",
   "./Play.html",
