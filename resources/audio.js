@@ -306,6 +306,14 @@
     const btn = document.getElementById("sound-btn");
     if (btn) btn.addEventListener("click", toggleSound);
 
+    function unlockOnGesture() {
+      if (enabled) ensureAudio();
+      window.removeEventListener("pointerdown", unlockOnGesture, true);
+      window.removeEventListener("keydown", unlockOnGesture, true);
+    }
+    window.addEventListener("pointerdown", unlockOnGesture, { capture: true, passive: true });
+    window.addEventListener("keydown", unlockOnGesture, { capture: true, passive: true });
+
     const stepFwd = document.getElementById("step-forward");
     const stepBack = document.getElementById("step-back");
     if (stepFwd) stepFwd.addEventListener("click", function () { playStep(1); });

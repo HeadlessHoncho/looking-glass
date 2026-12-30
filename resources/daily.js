@@ -187,7 +187,7 @@
       "#daily-btn { position: relative; }",
       "#daily-btn.has-unplayed::after { content: ''; position: absolute; top: 5px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; box-shadow: 0 0 6px #f59e0b; }",
       "#daily-btn.is-active { box-shadow: inset 0 0 0 2px #fff8ee; }",
-      "#daily-hud { position: fixed; z-index: 12; top: 12px; left: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; background: rgba(15, 11, 8, 0.9); border: 1px solid #6b5c50; border-radius: 8px; color: #f3eadb; font: 14px/1.3 'Segoe UI', sans-serif; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55); max-width: calc(100vw - 180px); }",
+      "#daily-hud { position: fixed; z-index: 12; top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; background: rgba(15, 11, 8, 0.9); border: 1px solid #6b5c50; border-radius: 8px; color: #f3eadb; font: 14px/1.3 'Segoe UI', sans-serif; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55); max-width: calc(100vw - 180px - env(safe-area-inset-left) - env(safe-area-inset-right)); }",
       "#daily-hud[hidden] { display: none; }",
       "#daily-hud .daily-title { font-family: Palatino, 'Palatino Linotype', serif; font-weight: 600; font-size: 16px; color: #fff8ee; margin-right: 2px; }",
       "#daily-hud .daily-pill { background: #261d17; border: 1px solid #4a3d33; border-radius: 999px; padding: 3px 9px; font-size: 13px; color: #e7c3a8; font-variant-numeric: tabular-nums; }",
@@ -218,7 +218,7 @@
       "#daily-modal .daily-actions button { flex: 1 1 auto; padding: 8px 12px; font-size: 14px; }",
       "#daily-modal .daily-secondary { background: #3b2f26; color: #f3eadb; }",
       "@media (max-aspect-ratio: 11/10) {",
-      "  #daily-hud { left: 8px; right: 8px; max-width: none; top: 8px; padding: 6px 8px; gap: 6px; }",
+      "  #daily-hud { left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); max-width: none; top: calc(8px + env(safe-area-inset-top)); padding: 6px 8px; gap: 6px; }",
       "}",
     ].join("\n");
     document.head.appendChild(style);
