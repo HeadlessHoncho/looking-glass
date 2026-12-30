@@ -12,7 +12,7 @@ Double-click `RUN ME_THIS_ONE_IGNORE_THE_OTHER_FILES_AND_CLICK_HERE_DAD.html`. T
 
 Manage images turns each picture on or off, removes one, and sets its answer. On has a light edge. Off stays lit, and only its thumbnail fades. Remove asks for a second click, and a removed example stays in the list as Put back. While that list is open, the button says Close images. Example pictures turns off every picture that came with the game, and those thumbnails fade. If nothing is left on, the mirror goes dark and the page says every picture is turned off. Add group stays dim until the name is new, and Enter adds the collection. A half-typed answer or group name stays in its box when that list updates. Each collection can be included or excluded. Include has a light edge, and Exclude stays lit. Add Images, at the bottom right, brings in a picture from this computer. The answer is typed there too. Remove on that page stays lit, and the picture leaves only on the second click. Check “create fourier sequence?” or “create circle sequence?” when you want that animation saved. Reveal shows the picture with the fog gone, and shows the answer. The button says Revealed until you click it again, which puts the fog back.
 
-The fifty photographs are in `importance/pictures/`. Their licenses and photographers are in `importance/CREDITS.md`. The code is MIT. The photographs keep their own licenses. `mirror.png` is the frame.
+The fifty photographs are in `importance/pictures/`. Their licenses and photographers are in `importance/CREDITS.md` and the in-game `credits.html` page (see also `THIRD_PARTY_NOTICES.md`). The code is MIT. The photographs keep their own licenses. `mirror.png` is the frame. User-added images stay local in your browser and are never uploaded.
 
 ## Get it
 
@@ -28,7 +28,7 @@ This repository has no releases of its own. Download it from GitHub, or clone it
 
 From a clone of this repository, open the same file or `Play.html`. `Add.html` opens the add-pictures page.
 
-The pictures and the compiled engine are in the download. A browser is enough to play, and no server is needed. On Windows, `Play.bat` opens the game in Edge, Chrome, or Firefox. If none of those is found, it offers to install Microsoft Edge. Rebuilding the engine needs Rust and the `wasm32-unknown-unknown` target.
+The pictures and the compiled engine are in the download. (Note: `installer/build-release.ps1` uses Windows-only IExpress to build a setup `.exe`, so the setup `.exe` and Start menu shortcuts still need a check on Windows.) A browser is enough to play, and no server is needed. On Windows, `Play.bat` opens the game in Edge, Chrome, or Firefox. If none of those is found, it offers to install Microsoft Edge. Rebuilding the engine needs Rust and the `wasm32-unknown-unknown` target.
 
 ## Play
 

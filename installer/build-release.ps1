@@ -15,7 +15,7 @@ New-Item -ItemType Directory -Force -Path (Join-Path $stage "importance") | Out-
 $names = @(
   "Play.html", "Add.html", "Build.html", "Animate.html",
   "Play.bat", "Install.ps1", "Uninstall.ps1",
-  "README.md", "START HERE.txt", "CREDITS.md", "LICENSE",
+  "README.md", "START HERE.txt", "CREDITS.md", "credits.html", "THIRD_PARTY_NOTICES.md", "LICENSE",
   "resources\pool.js", "resources\pack.js", "resources\engine.js", "resources\circles.js",
   "resources\glass.js",
   "RUN ME_THIS_ONE_IGNORE_THE_OTHER_FILES_AND_CLICK_HERE_DAD.html",

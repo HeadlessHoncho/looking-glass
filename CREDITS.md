@@ -2,6 +2,10 @@
 
 These are the pictures in `resources/pack.js`. Each one is marked public domain on Wikimedia Commons, and the reason below is specific enough to rely on.
 
+**Changes made:** each artwork was resized and converted into pixel and contour data for `resources/pack.js`, and is displayed through the game's fog-and-reveal filter.
+
+For the 50 Wikimedia Commons photographs, see [`importance/CREDITS.md`](importance/CREDITS.md). For the in-browser credits page and full notices (including MIT code licensing, CC BY-SA Share-Alike notes, privacy, and trademark disclaimers), see [`credits.html`](credits.html) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
 | Picture | Why it is public domain | Source |
 | --- | --- | --- |
 | Mona Lisa | Leonardo da Vinci died in 1519. The Commons file is a public-domain retouch of the C2RMF photograph. | https://commons.wikimedia.org/wiki/File:Mona_Lisa,_by_Leonardo_da_Vinci,_from_C2RMF_retouched.jpg |

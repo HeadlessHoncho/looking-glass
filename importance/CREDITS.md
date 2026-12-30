@@ -4,6 +4,12 @@ The code is under the MIT license. These photographs are not. Each resized copy 
 
 `mirror.png` is the frame drawn for this page.
 
+**Changes made:** each photograph was resized for the game, encoded into `importance/sources.js` for offline playback, and displayed in the browser through an animated fog-and-reveal filter (and cropped to fit the oval mirror unless Autoscale is on).
+
+**Share-Alike (CC BY-SA) note:** Photographs licensed under CC BY-SA (2.5, 3.0, 3.0 de, or 4.0) keep their Share-Alike requirement. The resized copies in `importance/pictures/` and `importance/sources.js` are distributed under each photograph's respective CC BY-SA license. The game's MIT-licensed code is separate from the image collection.
+
+**License deeds:** [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) · [CC BY-SA 3.0 de](https://creativecommons.org/licenses/by-sa/3.0/de/deed.en) · [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) · [Public domain](https://creativecommons.org/publicdomain/mark/1.0/). See also [`credits.html`](../credits.html) and [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md).
+
 | Picture | Kind | License | Photographer | Wikimedia Commons file |
 | --- | --- | --- | --- | --- |
 | 01.jpg | People | CC BY-SA 2.5 | Ralf Roletschek | [04-09-12-Schaupflügen-Fahrenwalde-RalfR-IMG 1232.jpg](https://commons.wikimedia.org/wiki/File:04-09-12-Schaupfl%C3%BCgen-Fahrenwalde-RalfR-IMG_1232.jpg) |
