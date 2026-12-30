@@ -2550,7 +2550,9 @@ async function warmThumbs() {
 
 function placeThumb(id) {
   const thumb = thumbs[id];
-  if (!thumb || !galleryEl.classList.contains("open")) return;
+  // The list is built before the example thumbnails finish, and opening it
+  // does not rebuild it, so fill the cards even while the list is closed.
+  if (!thumb) return;
   const card = galleryEl.querySelector(`article[data-id="${CSS.escape(id)}"]`);
   if (!card) return;
   const old = card.querySelector("canvas");
