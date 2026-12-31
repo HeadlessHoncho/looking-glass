@@ -63,6 +63,15 @@ var glassGlPermDirty = true;
 var glassGlPicDirty = true;
 var glassGlRankDirty = true;
 var glassGlObserver = null;
+var glassGlWipeTex = null;
+var glassGlWipeDirty = true;
+var glassGlWipeTexReady = false;
+
+/* Wipe the Glass: per-picture-pixel mask (0 fogged, 255 wiped clear). */
+var glassWipeMask = null;
+var glassWipeCount = 0;
+var glassWipeAny = false;
+var glassWipeNudge = 0;
 
 function glassIsForced2D() {
   try {
@@ -148,7 +157,8 @@ var GLASS_FOG_FS =
 
 var GLASS_COMP_FS =
   "precision highp float;" +
-  "uniform sampler2D uFog,uPic,uRank;" +
+  "uniform sampler2D uFog,uPic,uRank,uWipe;" +
+  "uniform float uWipeOn;" +
   "uniform float uOutH,uFogW,uFogH,uPicW,uPicH,uCover,uCoverX,uCoverY;" +
   "uniform float uElite,uTail,uPrevElite,uPrevTail,uFadeNum,uKeepFog,uFadeCount,uArrivedFull;" +
   "void main(){" +
@@ -162,8 +172,9 @@ var GLASS_COMP_FS =
     "float rank=floor(rk.r*255.0+0.5)+floor(rk.g*255.0+0.5)*256.0+floor(rk.b*255.0+0.5)*65536.0;" +
     "bool arrived=inBounds&&(rank<uElite||rank>=uTail);" +
     "bool held=inBounds&&(rank<uPrevElite||rank>=uPrevTail);" +
+    "bool wiped=inBounds&&uWipeOn>0.5&&texture2D(uWipe,picUv).r>0.5;" +
     "vec3 rgb;" +
-    "if(held||(arrived&&uArrivedFull>0.5)){" +
+    "if(held||(arrived&&uArrivedFull>0.5)||wiped){" +
       "rgb=texture2D(uPic,picUv).rgb;" +
     "}else{" +
       "vec2 fogUv=vec2((min(px*0.25,uFogW-1.0)+0.5)/uFogW,(min(py*0.25,uFogH-1.0)+0.5)/uFogH);" +
@@ -217,6 +228,8 @@ function glassGlMakeTex(gl, filter, wrap) {
 }
 
 function glassGlSetupResources(gl) {
+  glassGlWipeTexReady = false;
+  glassGlWipeDirty = true;
   glassGlFogProg = glassGlLink(gl, GLASS_QUAD_VS, GLASS_FOG_FS);
   glassGlCompProg = glassGlLink(gl, GLASS_QUAD_VS, GLASS_COMP_FS);
   if (!glassGlFogProg || !glassGlCompProg) return false;
@@ -239,6 +252,7 @@ function glassGlSetupResources(gl) {
 
   glassGlPermTex = glassGlMakeTex(gl, gl.NEAREST, gl.REPEAT);
   glassGlPicTex = glassGlMakeTex(gl, gl.NEAREST, gl.CLAMP_TO_EDGE);
+  glassGlWipeTex = glassGlMakeTex(gl, gl.LINEAR, gl.CLAMP_TO_EDGE);
   glassGlRankTex = glassGlMakeTex(gl, gl.NEAREST, gl.CLAMP_TO_EDGE);
 
   glassGlFogLocs = {
@@ -255,6 +269,8 @@ function glassGlSetupResources(gl) {
     uFog: gl.getUniformLocation(glassGlCompProg, "uFog"),
     uPic: gl.getUniformLocation(glassGlCompProg, "uPic"),
     uRank: gl.getUniformLocation(glassGlCompProg, "uRank"),
+    uWipe: gl.getUniformLocation(glassGlCompProg, "uWipe"),
+    uWipeOn: gl.getUniformLocation(glassGlCompProg, "uWipeOn"),
     uOutH: gl.getUniformLocation(glassGlCompProg, "uOutH"),
     uFogW: gl.getUniformLocation(glassGlCompProg, "uFogW"),
     uFogH: gl.getUniformLocation(glassGlCompProg, "uFogH"),
@@ -361,6 +377,16 @@ function glassGlSyncTextures(gl) {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, glassW, glassH, 0, gl.RGBA, gl.UNSIGNED_BYTE, packed);
     glassGlRankDirty = false;
   }
+  if ((glassGlWipeDirty || !glassGlWipeTexReady) && glassW && glassH) {
+    gl.bindTexture(gl.TEXTURE_2D, glassGlWipeTex);
+    if (glassWipeMask && glassWipeMask.length === glassW * glassH) {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, glassW, glassH, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, glassWipeMask);
+    } else {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 1, 1, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, new Uint8Array([0]));
+    }
+    glassGlWipeDirty = false;
+    glassGlWipeTexReady = true;
+  }
 }
 
 function glassPaintWebGL() {
@@ -423,6 +449,10 @@ function glassPaintWebGL() {
   gl.activeTexture(gl.TEXTURE2);
   gl.bindTexture(gl.TEXTURE_2D, glassGlRankTex);
   gl.uniform1i(glassGlCompLocs.uRank, 2);
+  gl.activeTexture(gl.TEXTURE3);
+  gl.bindTexture(gl.TEXTURE_2D, glassGlWipeTex);
+  gl.uniform1i(glassGlCompLocs.uWipe, 3);
+  gl.uniform1f(glassGlCompLocs.uWipeOn, glassWipeAny ? 1.0 : 0.0);
 
   gl.uniform1f(glassGlCompLocs.uOutH, GLASS_H);
   gl.uniform1f(glassGlCompLocs.uFogW, glassFogW);
@@ -762,6 +792,7 @@ function glassPrepare(bytes, width, height, seedText) {
   glassRevealMs = 0;
   glassPercent = 1;
   glassFade = GLASS_FADE_LAST;
+  glassWipeReset();
   glassFit();
   glassCanvas.width = GLASS_W;
   glassCanvas.height = GLASS_H;
@@ -874,6 +905,7 @@ function glassPaint2D() {
   const fog = glassFog;
   const pixels = glassPixels;
   const rankOf = glassRank;
+  const wipeOn = glassWipeAny && glassWipeMask && glassWipeMask.length === n;
   for (let y = 0, i = 0; y < GLASS_H; y += 1) {
     const ty = glassFogTy[y];
     const sty = 1 - ty;
@@ -887,7 +919,8 @@ function glassPaint2D() {
       const rank = at < 0 ? n : rankOf[at];
       const arrived = at >= 0 && (rank < elite || rank >= tail);
       const held = at >= 0 && (rank < prevElite || rank >= prevTail);
-      if (held || (arrived && arrivedFull)) {
+      const wiped = wipeOn && at >= 0 && glassWipeMask[at] > 127;
+      if (held || (arrived && arrivedFull) || wiped) {
         const s = at * 4;
         out[d] = pixels[s];
         out[d + 1] = pixels[s + 1];
@@ -975,6 +1008,78 @@ function glassRestart() {
   glassPercent = 1;
   glassFade = 0;
   glassRevealMs = 0;
+  glassWipeReset();
+}
+
+function glassWipeReset() {
+  glassWipeMask = glassW && glassH ? new Uint8Array(glassW * glassH) : null;
+  glassWipeCount = 0;
+  glassWipeAny = false;
+  glassWipeNudge = 0;
+  glassGlWipeDirty = true;
+}
+
+/* Wipe a soft disc centred at picture pixel (cx, cy). Returns newly wiped pixels. */
+function glassWipeAt(cx, cy, radius) {
+  if (!glassPixels || !glassW || !glassH) return 0;
+  if (!glassWipeMask || glassWipeMask.length !== glassW * glassH) glassWipeReset();
+  const r = Math.max(2, radius);
+  const x0 = Math.max(0, Math.floor(cx - r));
+  const x1 = Math.min(glassW - 1, Math.ceil(cx + r));
+  const y0 = Math.max(0, Math.floor(cy - r));
+  const y1 = Math.min(glassH - 1, Math.ceil(cy + r));
+  let added = 0;
+  for (let y = y0; y <= y1; y += 1) {
+    for (let x = x0; x <= x1; x += 1) {
+      const dx = x - cx;
+      const dy = y - cy;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if (d > r) continue;
+      const v = d < r * 0.7 ? 255 : Math.round(255 * (1 - (d - r * 0.7) / (r * 0.3)));
+      const i = y * glassW + x;
+      if (v > glassWipeMask[i]) {
+        if (glassWipeMask[i] <= 127 && v > 127) {
+          glassWipeCount += 1;
+          added += 1;
+        }
+        glassWipeMask[i] = v;
+      }
+    }
+  }
+  if (added) {
+    glassWipeAny = true;
+    glassGlWipeDirty = true;
+  }
+  return added;
+}
+
+function glassWipeFraction() {
+  if (!glassW || !glassH) return 0;
+  return glassWipeCount / (glassW * glassH);
+}
+
+/* Map a point on the board (fractions 0..1 of the board box) to picture pixels. */
+function glassBoardToPicture(fx, fy) {
+  const px = fx * GLASS_W;
+  const py = fy * GLASS_H;
+  return {
+    x: (px - glassCoverX) / glassCover,
+    y: (py - glassCoverY) / glassCover,
+    scale: glassCover,
+  };
+}
+
+/* Nudge the overall reveal forward by a fractional percent. */
+function glassWipeNudgeBy(amount) {
+  glassWipeNudge += amount;
+  let moved = false;
+  while (glassWipeNudge >= 1 && glassPercent < 100) {
+    glassWipeNudge -= 1;
+    glassPercent += 1;
+    glassFade = GLASS_FADE_LAST;
+    moved = true;
+  }
+  return moved;
 }
 
 function glassAdvance(percent) {

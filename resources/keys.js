@@ -25,12 +25,14 @@
 
   // Dialogs, topmost first. Each closes itself through its own button or backdrop.
   const DIALOGS = [
+    { id: "lg-guess-backdrop", close: function () { if (window.LookingGlassGuess) window.LookingGlassGuess.close(); } },
     { id: "lg-howto-backdrop", close: function () { closeHowTo(); } },
     { id: "lg-deck-gate", close: function () { clickIn("lg-deck-gate", "[data-gate-cancel]"); } },
     { id: "lg-help-backdrop", close: function () { clickIn("lg-help-backdrop", "#lg-help-close"); } },
     { id: "lg-settings-backdrop", close: function () { clickIn("lg-settings-backdrop", "#lg-set-done"); } },
     { id: "draw-modal-backdrop", close: function () { if (window.LookingGlassDraw) window.LookingGlassDraw.close(); } },
     { id: "share-modal-backdrop", close: function () { if (window.LookingGlassShare) window.LookingGlassShare.close(); } },
+    { id: "rush-modal-backdrop", close: function () { if (window.LookingGlassRush) window.LookingGlassRush.closeModal(); } },
     { id: "daily-modal-backdrop", close: function () { clickIn("daily-modal-backdrop", "#daily-close-btn"); if (visible(document.getElementById("daily-modal-backdrop"))) clickBackdrop("daily-modal-backdrop"); } },
     { id: "party-finish-backdrop", close: function () { clickIn("party-finish-backdrop", "#party-finish-close"); } },
   ];
@@ -91,6 +93,11 @@
     }
 
     if (dialog) {
+      // The guess picker takes 1-4 (and arrows) before anything else, including Party buzzers.
+      if (dialog.id === "lg-guess-backdrop" && window.LookingGlassGuess && window.LookingGlassGuess.handleKey(event)) {
+        event.stopImmediatePropagation();
+        return;
+      }
       if (event.key === "Escape") {
         swallow(event);
         dialog.close();
@@ -121,6 +128,14 @@
       return;
     }
 
+    // Mirror Rush: G starts or ends a round. While a round runs, 1-4 answer its picker
+    // (handled while the picker is open) and G ends the round.
+    if (event.code === "KeyG" && window.LookingGlassRush) {
+      swallow(event);
+      window.LookingGlassRush.toggle();
+      return;
+    }
+
     if (splitActive() && window.splitGame.handlesKey) {
       const digit = /^Digit([1-6])$/.exec(event.code) || /^Numpad([1-6])$/.exec(event.code);
       if (window.splitGame.handlesKey(event)) {
@@ -142,8 +157,10 @@
       ["← / →", "Previous / next picture"],
       ["↑ / ↓", "Step reveal forward / back"],
       ["R", "Reveal picture (or put fog back)"],
+      ["Drag", "Wipe fog off the mirror (costs a little score)"],
       ["S", "Shuffle deck"],
       ["D", "Open Daily Mirror"],
+      ["G", "Start or end Mirror Rush (60 seconds)"],
       ["M", "Toggle sound on / off"],
       ["P", "Turn Party Mode on / off"],
       ["?", "Show or hide this shortcut list"],
@@ -299,7 +316,7 @@
     title.textContent = "More";
     menuEl.appendChild(title);
 
-    const order = ["daily-btn", "party-btn", "settings-btn", "sound-btn", "autoscale", "graphics", "draw-mirror-btn", "share-deck-btn", "pictures", "add-images", "credits"];
+    const order = ["daily-btn", "rush-btn", "party-btn", "settings-btn", "sound-btn", "autoscale", "graphics", "draw-mirror-btn", "share-deck-btn", "pictures", "add-images", "credits"];
     order.forEach(function (id) {
       const el = document.getElementById(id);
       if (el) menuEl.appendChild(el);
@@ -393,15 +410,32 @@
       '<ul>' +
       '<li><strong>Play</strong> starts the round. A hidden picture slowly rises out of the fog in the mirror. <strong>Stop</strong> pauses it.</li>' +
       '<li><strong>Reveal</strong> clears the fog and shows the answer on the tapestry. <strong>Next</strong> and <strong>Previous</strong> change pictures.</li>' +
+      '<li><strong>Wipe the glass:</strong> drag over the mirror to clear fog where you touch. It nudges the reveal along, and the “Wiped” meter shows the small score cost.</li>' +
+      '<li><strong>I know it</strong> asks you to pick the answer from four choices. A wrong pick counts as a miss in Daily, and pushes the fog back in free play.</li>' +
       '<li><strong>Split Gaze</strong> adds a mini-game beside the mirror. Staying alive speeds up the reveal; dying sends the fog back.</li>' +
-      '<li><strong>More…</strong> holds Daily Mirror (one shared picture a day), Party Mode (teams buzz in), Fog Settings (including Fourier Epicycle reveal), sound, Share Deck, Draw a Mirror (sketch a picture and share it as a link), Manage images (toggle themed decks: Famous Paintings, Animals, Landmarks), and credits.</li>' +
+      '<li><strong>More…</strong> holds Daily Mirror (one shared picture a day), Party Mode (teams buzz in), Fog Settings (including Fourier Epicycle reveal), sound, Mirror Rush (name as many pictures as you can in 60 seconds), Share Deck, Draw a Mirror (sketch a picture and share it as a link), Manage images (toggle themed decks: Famous Paintings, Animals, Landmarks), and credits.</li>' +
       '<li>Press <strong>?</strong> any time for keyboard shortcuts.</li>' +
       '</ul>' +
+      '<p id="lg-howto-variant" class="howto-variant"></p>' +
       '<div class="howto-actions">' +
       '<button type="button" class="howto-skip" id="lg-howto-skip">Skip</button>' +
       '<button type="button" id="lg-howto-start">Start looking</button>' +
       '</div></div>';
     document.body.appendChild(howBackdrop);
+    const variantEl = document.getElementById("lg-howto-variant");
+    if (variantEl && window.LookingGlassVariant && window.LookingGlassVariant.mode() === "rush" && !document.getElementById("lg-howto-rush")) {
+      const rb = document.createElement("button");
+      rb.type = "button";
+      rb.id = "lg-howto-rush";
+      rb.textContent = "Start Mirror Rush";
+      rb.addEventListener("click", function () { closeHowTo(); if (window.LookingGlassRush) window.LookingGlassRush.start(); });
+      variantEl.insertAdjacentElement("afterend", rb);
+    }
+    if (variantEl && window.LookingGlassVariant) {
+      const rush = window.LookingGlassVariant.mode() === "rush";
+      variantEl.textContent = "Your featured start mode: " + (rush ? "Mirror Rush" : "Classic") +
+        " (" + window.LookingGlassVariant.tag() + "). Switch any time from More… or with G.";
+    }
     howBackdrop.addEventListener("click", function (ev) { if (ev.target === howBackdrop) closeHowTo(); });
     document.getElementById("lg-howto-skip").addEventListener("click", closeHowTo);
     document.getElementById("lg-howto-start").addEventListener("click", closeHowTo);

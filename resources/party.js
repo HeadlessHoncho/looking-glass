@@ -46,7 +46,8 @@
 
   function currentPointsValue() {
     if (!state.speedBonus) return 1;
-    const pct = window.LG_API && window.LG_API.getGlassPercent ? window.LG_API.getGlassPercent() : 1;
+    let pct = window.LG_API && window.LG_API.getGlassPercent ? window.LG_API.getGlassPercent() : 1;
+    if (window.LookingGlassWipe && window.LookingGlassWipe.scoredPercent) pct = window.LookingGlassWipe.scoredPercent(pct);
     if (pct <= 20) return 3;
     if (pct <= 50) return 2;
     return 1;

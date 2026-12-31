@@ -379,7 +379,7 @@ async function runPlaywrightSmoke(browserName, httpPort) {
         if (await ev("typeof glassReady === 'function' && glassReady() && !!current() && !!window.LookingGlassKeys") === true) break;
       }
       check(await ev("document.getElementById('lg-howto-backdrop') ? document.getElementById('lg-howto-backdrop').hidden : null") === true, mode + ": How to play stays closed after the first visit");
-      check(await ev("[...document.querySelectorAll('#side button, #side a')].map(e => e.id).join(',')") === "prev,play,stop,next,step-back,shuffle,reveal,step-forward,split-toggle,more-btn", mode + ": the button rail keeps only the play controls, Split Gaze, and More");
+      check(await ev("[...document.querySelectorAll('#side button, #side a')].map(e => e.id).join(',')") === "prev,play,stop,next,step-back,shuffle,reveal,lg-know-btn,step-forward,split-toggle,more-btn", mode + ": the button rail keeps only the play controls, Split Gaze, and More");
       await ev("document.getElementById('settings-btn').click()");
       await sleep(200);
       await key(" ", "Space", 32);

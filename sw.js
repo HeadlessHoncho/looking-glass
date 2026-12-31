@@ -2,7 +2,7 @@
    Pages and scripts go to the network first, so an update is never hidden behind
    an old cached copy; the cache is only used when the network fails.
    Large art files and pictures are cached on demand as they are viewed. */
-const CACHE_NAME = "looking-glass-v7";
+const CACHE_NAME = "looking-glass-v8";
 const ASSETS = [
   "./",
   "./Play.html",
@@ -23,6 +23,9 @@ const ASSETS = [
   "./resources/share.js",
   "./resources/draw.js",
   "./resources/keys.js",
+  "./resources/wipe.js",
+  "./resources/guess.js",
+  "./resources/rush.js",
   "./importance/mirror-1792.webp",
   "./importance/mirror-frame.webp",
   "./importance/tapestry-1080.webp",
