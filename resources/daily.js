@@ -146,7 +146,7 @@
     }
     const headline = rec.solved
       ? "Solved at " + rec.percent + "% fog cleared 🪞"
-      : "Lost in the fog 🌫️";
+      : (rec.wrongGuess ? "Wrong guess ✗ Lost in the fog 🌫️" : "Lost in the fog 🌫️");
     const streakLine = state.currentStreak > 0 ? "Streak: " + state.currentStreak + " 🔥" : "";
     const lines = [
       "Looking Glass Daily #" + info.num + " (" + info.key + ")",
@@ -154,6 +154,7 @@
       bar,
     ];
     if (streakLine) lines.push(streakLine);
+    if (window.LookingGlassVariant && window.LookingGlassVariant.tag) lines.push(window.LookingGlassVariant.tag());
     lines.push("https://headlesshoncho.github.io/looking-glass/#daily");
     return lines.join("\n");
   }
@@ -235,7 +236,10 @@
 
   function currentPercent() {
     if (window.LG_API && typeof window.LG_API.getGlassPercent === "function") {
-      return Math.max(1, Math.min(100, Math.round(window.LG_API.getGlassPercent())));
+      const pct = window.LG_API.getGlassPercent();
+      // Wiping the glass costs score: the recorded fog % includes the wipe cost.
+      if (window.LookingGlassWipe && window.LookingGlassWipe.scoredPercent) return window.LookingGlassWipe.scoredPercent(pct);
+      return Math.max(1, Math.min(100, Math.round(pct)));
     }
     return 1;
   }
@@ -283,9 +287,7 @@
 
       document.getElementById("daily-know-btn").addEventListener("click", function () {
         if (!window.LG_API) return;
-        pendingPercent = currentPercent();
-        if (!window.LG_API.isRevealed()) window.LG_API.reveal();
-        showConfirmPrompt();
+        dailyGuess();
       });
 
       document.getElementById("daily-yes-btn").addEventListener("click", function () {
@@ -317,6 +319,34 @@
     }
   }
 
+  // "I know it" opens the 4-choice picker. A correct pick records a solve at the
+  // current fog %, a wrong pick records a miss. Pictures without a title keep
+  // the old self-report.
+  function dailyGuess() {
+    const info = dailyInfo();
+    const state = loadState();
+    if (state.days[info.key]) return;
+    pendingPercent = currentPercent();
+    const entry = window.LG_API.getCurrent();
+    const wasRunning = window.LG_API.isRunning();
+    if (wasRunning) window.LG_API.stop();
+    const G = window.LookingGlassGuess;
+    const opened = G && entry && G.open(entry, {
+      seed: "daily:" + info.key + ":" + info.poolIndex,
+      onDone: function (res) {
+        if (!window.LG_API.isRevealed()) window.LG_API.reveal();
+        recordToday(res.correct, pendingPercent || currentPercent(), !res.correct);
+      },
+      onCancel: function () {
+        if (wasRunning && !window.LG_API.isRunning() && !window.LG_API.isRevealed()) window.LG_API.play();
+      },
+    });
+    if (!opened) {
+      if (!window.LG_API.isRevealed()) window.LG_API.reveal();
+      showConfirmPrompt();
+    }
+  }
+
   function showConfirmPrompt() {
     const info = dailyInfo();
     const state = loadState();
@@ -327,7 +357,7 @@
     if (knowBtn) knowBtn.hidden = true;
   }
 
-  function recordToday(solved, percent) {
+  function recordToday(solved, percent, wrongGuess) {
     const info = dailyInfo();
     const state = loadState();
     if (!state.days[info.key]) {
@@ -335,6 +365,7 @@
         num: info.num,
         poolIndex: info.poolIndex,
         solved: Boolean(solved),
+        wrongGuess: Boolean(wrongGuess),
         percent: Math.max(1, Math.min(100, Math.round(percent))),
         hintUsed: hintShown,
       };
@@ -385,7 +416,7 @@
       '<h2 id="daily-modal-title">Daily Mirror #' + info.num + '</h2>' +
       '<p class="daily-sub">' + info.shortDate + ' · ' +
       (todayRec
-        ? (todayRec.solved ? 'Solved at ' + todayRec.percent + '% fog cleared' : 'Missed today’s mirror')
+        ? (todayRec.solved ? 'Solved at ' + todayRec.percent + '% fog cleared' : (todayRec.wrongGuess ? 'Missed today’s mirror (wrong guess ✗)' : 'Missed today’s mirror'))
         : 'Today’s mirror is waiting') +
       (bestPct !== null ? ' · Best: ' + bestPct + '%' : '') +
       '</p>' +

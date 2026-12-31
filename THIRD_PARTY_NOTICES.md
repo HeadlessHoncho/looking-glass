@@ -16,7 +16,7 @@ The MIT License applies to the code only. It does **not** apply to the included 
 - **6 Public-Domain artworks** (`resources/pack.js`): listed with Wikimedia Commons sources and public-domain basis in `credits.html` and `CREDITS.md`.
 
 ## Privacy & Local Storage
-Looking Glass runs entirely in your browser. User-added images, answers, groups, and settings are saved locally in `IndexedDB` and `localStorage`. No images or user data are uploaded to any server, and the game includes no analytics, cookies, or third-party tracking.
+Looking Glass runs entirely in your browser. User-added images, answers, groups, and settings are saved locally in `IndexedDB` and `localStorage`. No images or user data are uploaded to any server, and the game includes no analytics, cookies, or third-party tracking. On your first visit the game randomly picks a featured start mode (Classic or Mirror Rush) and stores that choice only in your browser's `localStorage`; it is never sent anywhere.
 
 ## Trademark Disclaimer
 "Pictionary" (referenced in the name of the upstream project, Fourier Pictionary) is a registered trademark of Mattel, Inc. Looking Glass is an independent project and is not affiliated with, sponsored by, or endorsed by Mattel.

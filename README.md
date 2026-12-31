@@ -24,7 +24,7 @@ Three built-in public-domain / CC0 themed decks (**Famous Paintings**, **Animals
 
 ### Daily Mirror
 
-One picture a day, with a category hint if you need it. Say when you recognize it, then record whether you got it. Your browser keeps your streak and stats, and you can share a result without spoiling the picture.
+One picture a day, with a category hint if you need it. When you think you know it, press **I know it!** and pick the answer from four choices (the same four for everyone that day). A correct pick records a solve; a wrong pick records a miss. Your browser keeps your streak and stats, and you can share a result without spoiling the picture.
 
 <img src="docs/media/daily-mirror.webp" width="480" alt="Daily Mirror open at the start of a round">
 
@@ -52,6 +52,16 @@ Choose which pictures to use in **Manage images**, then open **More… → Share
 
 <img src="docs/media/share-deck.webp" width="480" alt="The Share a Custom Deck dialog">
 
+### Wipe the Glass
+
+While a picture is coming out of the fog, drag across the mirror with your mouse or finger to wipe the fog away where you touch, like a hand on a fogged mirror. Wiping also nudges the overall reveal forward a little, and it costs score in proportion to how much you wipe; a small **Wiped X%** meter shows how much. It works with the WebGL fog, the Canvas 2D fallback, and Epicycles (where it speeds the tracing along). Turn it off under **More… → Fog Settings → Wipe the Glass**.
+
+### Mirror Rush
+
+Open **More… → Mirror Rush** (or press <kbd>G</kbd>) for a 60-second round: name as many pictures as you can. Each picture reveals as usual, and wiping is allowed. **I know it** opens the four-choice picker. A correct pick scores and loads the next picture right away; a wrong pick costs 3 seconds and moves on. The end screen shows how many you got, your accuracy, and a share text.
+
+On a first visit, the game randomly features either the classic timed round or Mirror Rush as the start mode. That choice stays in your browser only, the How to play overlay says which one you got, and Daily and Rush share texts carry a small 🪞A / 🪞B tag. You can switch modes freely.
+
 ### More things you can change
 
 - **Draw a Mirror:** Open **More… → Draw a Mirror** to sketch a picture with your mouse or finger, set an answer, and share it as a self-contained `#draw=` link that plays as a fog puzzle with no outside images.
@@ -69,6 +79,8 @@ Choose which pictures to use in **Manage images**, then open **More… → Share
 | <kbd>R</kbd> | Reveal the picture, or put the fog back |
 | <kbd>S</kbd> | Shuffle |
 | <kbd>D</kbd> | Open Daily Mirror |
+| <kbd>G</kbd> | Start or end Mirror Rush |
+| <kbd>1</kbd>–<kbd>4</kbd> | Pick an answer in the guess picker |
 | <kbd>P</kbd> | Turn Party mode on or off |
 | <kbd>1</kbd>–<kbd>6</kbd> | Buzz in for that team in Party mode |
 | <kbd>M</kbd> | Turn sound on or off |

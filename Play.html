@@ -2575,7 +2575,7 @@ if (window.splitGame) {
     isRevealed: () => revealed,
     isAdding: () => adding(),
     isGalleryOpen: () => galleryEl.classList.contains("open"),
-    getPercent: () => glassPercent,
+    getPercent: () => (window.LookingGlassWipe ? window.LookingGlassWipe.scoredPercent(glassPercent) : glassPercent),
     onFogSurge: (amount) => {
       if (mode === "mirror" && glassReady() && !revealed) {
         glassPushBack(amount);
@@ -3348,5 +3348,8 @@ loadAdded().then(async () => {
 <script src="resources/share.js"></script>
 <script src="resources/draw.js"></script>
 <script src="resources/keys.js"></script>
+<script src="resources/wipe.js"></script>
+<script src="resources/guess.js"></script>
+<script src="resources/rush.js"></script>
 </body>
 </html>
